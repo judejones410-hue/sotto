@@ -18,7 +18,7 @@ const usd = (n: number | null, digits = 0) =>
   n == null ? "—" : n.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: digits });
 
 /** Live market figures from /api/token, refreshed every 30s. Before launch it says so plainly. */
-export function TokenStats() {
+export function TokenStats({ inline = false }: { inline?: boolean }) {
   const [data, setData] = useState<TokenData | null>(null);
 
   useEffect(() => {
@@ -38,6 +38,15 @@ export function TokenStats() {
 
   const live = data?.status === "live" ? data : null;
   const state = !data ? "Listening…" : live ? "Live" : data.status === "curve" ? "On the curve" : data.status === "prelaunch" ? "Pre-launch" : "Feed quiet";
+
+  if (inline)
+    return (
+      <p className="label token-inline">
+        <span className="lamp" data-on={Boolean(live)} /> {state}
+        {live && ` · ${usd(live.priceUsd, 8)} · MC ${usd(live.marketCap)}`}
+        {live?.change24h != null && ` · ${live.change24h > 0 ? "+" : ""}${live.change24h.toFixed(1)}%`}
+      </p>
+    );
 
   return (
     <div className="stats label">

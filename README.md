@@ -70,7 +70,7 @@ All optional. See [`.env.example`](.env.example).
 src/
   app/
     layout.tsx          fonts, boot script, loader, header
-    page.tsx            home: hero, voices, movements, listen, view keys, score, token, FAQ
+    page.tsx            home: the coin, and the ten chambers inside it
     docs/page.tsx       user + developer docs (themed like the site)
     keys/               /keys (seal) and /keys/open (read) view keys
     api/
@@ -79,7 +79,7 @@ src/
       health/           GET  liveness probe
     globals.css         the whole theme: both voices, type, controls
     not-found.tsx       404 "tacet"
-  components/           loader, coin (three.js), header, tools …
+  components/           loader, coin (three.js), coin-vault (rim nav + chambers), tools …
   lib/                  brand, voices, view-key crypto, Solana helpers
   server/               RPC client + rate limiter (server only)
 docs/

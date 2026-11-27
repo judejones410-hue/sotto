@@ -37,16 +37,24 @@ Everything is themed from `<html data-mode>`. Tokens are in `src/app/globals.css
 - **FAQ:** `<details>` with a drawn plus/minus in a square.
 - **Redaction (`.hush`):** in Hushed, private values become solid ink bars. Hover peeks.
 
-## Layout
+## Layout: the page is a coin
 
-- Hairlines (`--line`) instead of boxes. Sections open with an *eyebrow*: a numbered label on the left, a note on the right, and a rule underneath.
-- Sections are numbered in Roman numerals, like movements.
-- A film-grain overlay sits on every page.
+The home page is one object, the coin (`components/coin-vault.tsx`):
+
+1. **Closed.** The coin spins in a slot above the wordmark, with the logo struck on its face. Nothing overlaps the wordmark.
+2. **Opening.** The first screen of scroll turns the coin face-on and grows it to `--D`, the open-coin diameter. Its face filters away, and an iris opens onto the inside.
+3. **Inside.** Ten chambers, one per screen and numbered in Roman numerals like movements. Each is composed for a circle: centred, compact, and sized in `cqw` so it scales with the coin.
+4. **The rim is the navigation.** Chamber names are lettered round the coin's edge. The rim turns so the current one sits under the pointer at 12 o'clock, and every name is clickable.
+
+On phones the coin is wider than the screen (`--D: 128vw`). You stand inside it, the rim curves across the top and bottom, and content gets the full width.
+
+Inner pages (docs, view keys) use hairlines (`--line`) instead of boxes, and numbered eyebrows. A film-grain overlay sits on every page.
 
 ## Motion
 
 - Easing `cubic-bezier(0.7, 0, 0.2, 1)` for wipes, and `cubic-bezier(0.16, 1, 0.3, 1)` for reveals.
-- Text that resolves out of binary (`<Scramble>`). Reveal-on-scroll (`.reveal`).
+- Chambers arrive by un-blurring and turning a few degrees into place; the rim turns with them.
+- Binary asides keep re-dealing a few digits (`<Binary>`).
 - `prefers-reduced-motion` turns all of it off.
 
 ## Voice and copy

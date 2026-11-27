@@ -6,7 +6,10 @@ import { useEffect, useState } from "react";
 import { LINKS, TICKER } from "@/lib/brand";
 import { ModeSwitch } from "./mode-switch";
 
-/** Numbered sections, shared by the desktop nav and the phone menu. */
+/**
+ * On the home page the coin's rim is the section navigation, so the header stays sparse:
+ * brand, two text links, the voice switch and Buy. Phones get the full-screen menu.
+ */
 const NAV = [
   { href: "/#voices", label: "Voices" },
   { href: "/#listen", label: "Listen" },
@@ -37,16 +40,13 @@ export function SiteHeader() {
           <span className="brand__mark">pp</span>
         </Link>
 
-        <nav className="nav header__mid" aria-label="Main">
-          {NAV.map((item, i) => (
-            <Link key={item.href} href={item.href} aria-current={pathname === item.href ? "page" : undefined}>
-              <sup>{String(i + 1).padStart(2, "0")}</sup>
-              <span>{item.label}</span>
-            </Link>
-          ))}
-        </nav>
-
         <div className="header__end">
+          <Link className="header__link label" href="/keys" aria-current={pathname === "/keys" ? "page" : undefined}>
+            View keys
+          </Link>
+          <Link className="header__link label" href="/docs" aria-current={pathname === "/docs" ? "page" : undefined}>
+            Docs
+          </Link>
           <ModeSwitch />
           <a className="btn" href={LINKS.pumpfun} target="_blank" rel="noreferrer">
             Buy {TICKER} <span className="arrow">↗</span>

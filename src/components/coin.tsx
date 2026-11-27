@@ -3,10 +3,12 @@
 import { useEffect, useRef } from "react";
 import { getMode, subscribeMode } from "@/lib/mode";
 import { onEntered } from "./use-mode";
+import { stage } from "@/lib/stage";
 
 /**
- * The hero object: a heavy coin that sits over the giant wordmark, the way the chrome bust sits
- * over "Rolf" on rolfjensen.studio.
+ * The coin is the logo and the doorway. It starts small and spinning in the intro slot, above the
+ * wordmark. As the visitor scrolls (stage.open 0 → 1) it turns face-on, grows until its rim lines
+ * up exactly with the DOM rim of the vault, and its face dissolves to reveal the sections inside.
  *
  *   Aloud  → mirror chrome. It reflects everything, like a public ledger.
  *   Hushed → frosted and iridescent, like the ice rock on daikifujita.com: you can tell
@@ -28,7 +30,7 @@ const LOOKS: Record<"aloud" | "hushed", Look> = {
 /** Draws the emblem used as the bump map on both faces: an italic S inside a ring of text. */
 async function drawEmblem(size: number): Promise<HTMLCanvasElement> {
   try {
-    await document.fonts.load(`300 italic ${size * 0.62}px Boska`);
+    await document.fonts.load(`300 italic ${size * 0.25}px Boska`);
   } catch {
     // Fall back to whatever serif is available.
   }
@@ -65,9 +67,11 @@ async function drawEmblem(size: number): Promise<HTMLCanvasElement> {
     ctx.restore();
   });
 
-  // The swash S.
-  ctx.font = `italic 300 ${size * 0.62}px Boska, "Bodoni 72", Didot, serif`;
-  ctx.fillText("S", c - size * 0.01, c + size * 0.03);
+  // The wordmark, struck into the face: the coin is the logo.
+  ctx.font = `italic 300 ${size * 0.25}px Boska, "Bodoni 72", Didot, serif`;
+  ctx.fillText("Sotto", c - size * 0.01, c + size * 0.01);
+  ctx.font = `${size * 0.032}px "Fragment Mono", ui-monospace, monospace`;
+  ctx.fillText("pp  ·  N°001  ·  ƒ", c, c + size * 0.2);
 
   // Soften slightly so the bump reads as struck metal, not a sharp decal.
   const soft = document.createElement("canvas");
@@ -136,6 +140,7 @@ export function Coin() {
         clearcoat: look.clearcoat,
         clearcoatRoughness: 0.1,
         envMapIntensity: 1.25,
+        transparent: true,
       });
 
       const emblem = new THREE.CanvasTexture(await drawEmblem(1024));
@@ -162,7 +167,6 @@ export function Coin() {
       const flip = new THREE.Group(); // voice flips
       flip.add(coin);
       pivot.add(flip);
-      pivot.scale.setScalar(0.001);
       scene.add(pivot);
 
       // --- sizing ---------------------------------------------------------------------------
@@ -217,6 +221,7 @@ export function Coin() {
 
       // --- entrance -------------------------------------------------------------------------
       let enterStart = -1;
+      let entrance = 0.001;
       const offEntered = onEntered(() => (enterStart = performance.now() + 250));
 
       // --- loop -----------------------------------------------------------------------------
@@ -240,7 +245,7 @@ export function Coin() {
         // Entrance: grow from nothing with a full spin.
         if (enterStart > 0 && now >= enterStart) {
           const k = Math.min(1, (now - enterStart) / 1600);
-          pivot.scale.setScalar(Math.max(0.001, easeOutBack(k)));
+          entrance = Math.max(0.001, easeOutBack(k));
           coin.rotation.z = (1 - easeInOut(k)) * Math.PI * 3;
         }
 
@@ -266,16 +271,44 @@ export function Coin() {
           mat.color.setRGB(...look.color);
         }
 
-        // Drag inertia, idle drift, pointer tilt, float.
+        // Opening: 0 → 0.6 turn face-on, travel to the centre and grow to the vault rim;
+        // 0.45 → 0.65 the struck face filters away; 0.6 → 0.85 the body fades as the DOM rim takes over.
+        const open = stage.open;
+        const grow = easeInOut(Math.min(1, open / 0.6));
+        const faceGone = Math.min(1, Math.max(0, (open - 0.45) / 0.2));
+        const bodyGone = Math.min(1, Math.max(0, (open - 0.6) / 0.25));
+        if (bodyGone >= 1) {
+          renderer.domElement.style.visibility = "hidden";
+          return;
+        }
+        renderer.domElement.style.visibility = "";
+
+        // Pixel → world conversion on the z = 0 plane.
+        const { width: W, height: H } = el.getBoundingClientRect();
+        const unit = (2 * Math.tan((camera.fov * Math.PI) / 360) * camera.position.z) / Math.max(1, H);
+        const cx = lerp(stage.slotX, W / 2, grow);
+        const cy = lerp(stage.slotY, H / 2, grow);
+        const radius = lerp(stage.slotR, stage.D / 2, grow);
+        pivot.position.set((cx - W / 2) * unit, -(cy - H / 2) * unit + (reduced ? 0 : Math.sin(t * 1.1) * 0.05 * (1 - grow)), 0);
+        const size = radius * unit;
+
+        // Drag inertia, idle drift and pointer tilt, all fading out as the coin opens.
         if (!dragging) {
           spinVelocity *= 0.94;
           spin += spinVelocity;
         }
+        spin = lerp(spin, Math.round(spin / (Math.PI * 2)) * Math.PI * 2, 0.05 * grow);
         const idle = reduced ? 0 : t * 0.25;
-        pivot.rotation.y = lerp(pivot.rotation.y, Math.sin(idle) * 0.5 + pointer.x * 0.45 + spin, 0.08);
-        pivot.rotation.x = lerp(pivot.rotation.x, pointer.y * 0.3, 0.08);
-        pivot.position.y = reduced ? 0 : Math.sin(t * 1.1) * 0.06;
+        const loose = 1 - grow;
+        pivot.rotation.y = lerp(pivot.rotation.y, (Math.sin(idle) * 0.5 + pointer.x * 0.45) * loose + spin, 0.08);
+        pivot.rotation.x = lerp(pivot.rotation.x, pointer.y * 0.3 * loose, 0.08);
+        coin.rotation.z = lerp(coin.rotation.z, 0, 0.1 * grow);
 
+        faceMaterial.opacity = 1 - faceGone;
+        material.opacity = 1 - bodyGone;
+        front.visible = back.visible = faceGone < 1;
+
+        pivot.scale.setScalar(Math.max(0.001, size * entrance));
         renderer.render(scene, camera);
       };
       tick();
@@ -308,5 +341,5 @@ export function Coin() {
     };
   }, []);
 
-  return <div ref={host} className="hero__coin" aria-label="Sotto coin. Drag to spin." role="img" style={{ touchAction: "pan-y", cursor: "grab" }} />;
+  return <div ref={host} className="vault__canvas" aria-label="The Sotto coin. Drag to spin." role="img" />;
 }

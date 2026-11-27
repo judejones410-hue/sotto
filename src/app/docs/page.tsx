@@ -178,8 +178,8 @@ export default function DocsPage() {
               </thead>
               <tbody>
                 <tr><td>View keys: seal and open</td><td>Live, working</td><td><Link href="/keys">/keys</Link></td></tr>
-                <tr><td>Exposure check</td><td>Live, working</td><td><Link href="/#listen">Home, IV</Link></td></tr>
-                <tr><td>{TICKER} market figures</td><td>Live after launch</td><td><Link href="/#token">Home, VII</Link></td></tr>
+                <tr><td>Exposure check</td><td>Live, working</td><td><Link href="/#listen">Inside the coin, V</Link></td></tr>
+                <tr><td>{TICKER} market figures</td><td>Live after launch</td><td><Link href="/#token">Inside the coin, VIII</Link></td></tr>
                 <tr><td>Wallet beta (Aloud)</td><td>Next</td><td>Phase II</td></tr>
                 <tr><td>Hushed transfers</td><td>Planned</td><td>Phase III</td></tr>
               </tbody>
@@ -365,12 +365,12 @@ npm run dev                  # http://localhost:3000`}</Code>
             <Code title="Project layout" lang="tree">{`
 src/
   app/
-    page.tsx            home page, sections I–VIII
+    page.tsx            home page: the coin and the ten chambers inside it
     docs/page.tsx       this page
     keys/               seal (/keys) and open (/keys/open) view keys
     api/                exposure, token, health  (the backend)
     globals.css         the whole theme: both voices, type, controls
-  components/           loader, coin, header, tools …
+  components/           loader, coin, coin-vault (rim + chambers), header …
   lib/                  brand, voices, view-key crypto, Solana helpers
   server/               RPC client and rate limiter (server only)
 docs/                   ARCHITECTURE.md, DESIGN.md`}</Code>

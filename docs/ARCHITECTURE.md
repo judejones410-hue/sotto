@@ -8,7 +8,7 @@ Sotto's site is a single **Next.js 16** (App Router, TypeScript) app with no dat
  Loader → sets voice, sessionStorage
  Header voice switch → <html data-mode>
  Coin (three.js, lazy)
- ExposureCheck ──── GET /api/exposure ──▶  rate limit → rpc.ts ─────────────▶ Solana RPC
+ ListenCompact ──── GET /api/exposure ──▶  rate limit → rpc.ts ─────────────▶ Solana RPC
  TokenStats ─────── GET /api/token ─────▶  30s cache ───────────────────────▶ DexScreener
  ViewKeyComposer ── WebCrypto (local) ──✕  (never reaches the server)
  ViewKeyReader ──── reads location.hash ─✕
@@ -21,9 +21,10 @@ Sotto's site is a single **Next.js 16** (App Router, TypeScript) app with no dat
 | Voice state | `src/lib/mode.ts` | `aloud` / `hushed` lives on `<html data-mode>`, so CSS themes the whole site without a React re-render. It is saved in `localStorage`, and changes go out as a `sotto:mode` event. |
 | Boot script | `BOOT_SCRIPT` in `mode.ts` | Runs inline in `<head>` before first paint. It sets the saved voice, and hides the loader if this session has already entered. |
 | Loader | `src/components/loader.tsx` | `count → gate → exit`. Plays once per session (`sessionStorage["sotto.entered"]`). It fires `sotto:entered` so the hero can start its entrance. |
-| Coin | `src/components/coin.tsx` | three.js is imported dynamically. It uses a lathe-turned body with bump-mapped faces from a canvas emblem. Changing voice flips the coin and crossfades the material. Rendering pauses off-screen and while the tab is hidden. |
-| Reveals | `src/components/reveals.tsx` | One IntersectionObserver for every `.reveal` element, re-armed on navigation. |
-| Tools | `exposure-check.tsx`, `view-key-*.tsx` | Client components. The only network call they make goes to this site's own `/api`. |
+| Coin vault | `src/components/coin-vault.tsx` | The home page. A sticky stage maps scroll to `--open` / `--iris` / `--rim` CSS variables and to the active chamber. It also renders the lettered rim (navigation) and the chambers. Its state is shared with the 3D coin through `src/lib/stage.ts`. |
+| Coin | `src/components/coin.tsx` | three.js is imported dynamically. It uses a lathe-turned body with the logo bump-mapped on its faces. Each frame it reads `stage` to travel from the intro slot to the centre, grow to the DOM rim's exact size and dissolve. Changing voice flips the coin and crossfades the material, and rendering pauses off-screen. |
+| Chambers | `src/components/chambers.tsx` | The interactive sections inside the coin: the voices split, the movements dial, the score ring, the compact exposure check and the questions. |
+| Tools | `chambers.tsx` (exposure), `view-key-*.tsx` | Client components. The only network call they make goes to this site's own `/api`. |
 
 Pages are statically prerendered (`/`, `/docs`, `/keys`, `/keys/open`). Only `/api/*` runs on demand.
 

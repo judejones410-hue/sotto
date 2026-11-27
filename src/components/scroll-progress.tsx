@@ -1,9 +1,11 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 
 /** The thin boxed progress bar under the logo (after the Adrien reference), with a % readout. */
 export function ScrollProgress() {
+  const pathname = usePathname();
   const ref = useRef<HTMLDivElement>(null);
   const pct = useRef<HTMLSpanElement>(null);
 
@@ -27,7 +29,10 @@ export function ScrollProgress() {
       window.removeEventListener("resize", onScroll);
       cancelAnimationFrame(frame);
     };
-  }, []);
+  }, [pathname]);
+
+  // On the home page the coin's rim shows where you are instead.
+  if (pathname === "/") return null;
 
   return (
     <div className="progress" ref={ref} aria-hidden>

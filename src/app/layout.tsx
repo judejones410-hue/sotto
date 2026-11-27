@@ -6,7 +6,6 @@ import { BOOT_SCRIPT } from "@/lib/mode";
 import { Loader } from "@/components/loader";
 import { SiteHeader } from "@/components/site-header";
 import { ScrollProgress } from "@/components/scroll-progress";
-import { Reveals } from "@/components/reveals";
 
 // Fragment Mono labels, counts and measures. The display face, Boska, comes from Fontshare
 // (linked in <head> below) because it is not on Google Fonts.
@@ -44,7 +43,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <Loader />
         <SiteHeader />
         <ScrollProgress />
-        <Reveals />
         {children}
       </body>
     </html>
