@@ -1,18 +1,15 @@
 import Link from "next/link";
-import { LINKS, MINT, TICKER } from "@/lib/brand";
-import { CoinVault, type Chamber } from "@/components/coin-vault";
+import { LINKS, MINT, NAME, TICKER } from "@/lib/brand";
+import { Console, type Feature, type Panel } from "@/components/console";
 import { FaqChamber, ListenCompact, MovementsDial, ScoreRing, VoicesSplit } from "@/components/chambers";
-import { Binary } from "@/components/scramble";
 import { TransferSheet } from "@/components/transfer-sheet";
 import { TokenStats } from "@/components/token-stats";
 import { CopyButton } from "@/components/copy-button";
-import { SiteFooter } from "@/components/site-footer";
 
 /*
- * Home page. The whole page is the coin (see components/coin-vault.tsx):
- *   Intro       the closed coin, the logo struck on its face, the wordmark beneath
- *   Open        scroll turns the coin to face you; its face filters away
- *   Chambers    I–X below, one per screen, inside the coin; the rim is the navigation
+ * Home page: one screen, a console over the coin (see components/console.tsx).
+ *   Deck      the pitch, a carousel of feature cards, the score player
+ *   Folio     every section below, one at a time, in a side panel
  */
 
 const MOVEMENTS = [
@@ -40,21 +37,12 @@ const FAQ = [
   { q: `Where do I get ${TICKER}?`, a: `On pump.fun. The only real contract address is the one inside this coin and in the docs. ${TICKER} is a memecoin with no promise of value.` },
 ];
 
-function Kicker({ n, children }: { n: string; children: React.ReactNode }) {
-  return (
-    <span className="c-kicker label">
-      <span className="dyn">{n}.</span> {children}
-    </span>
-  );
-}
-
-const CHAMBERS: Chamber[] = [
+const PANELS: Panel[] = [
   {
     id: "manifesto",
     title: "Manifesto",
     node: (
       <div className="c-stack">
-        <Kicker n="I">Manifesto</Kicker>
         <p className="c-speak">
           Every wallet speaks in one voice — <em>loud.</em> Every amount, every counterparty, on a public ledger for{" "}
           <em>good.</em> Sotto gives you a second.
@@ -63,28 +51,49 @@ const CHAMBERS: Chamber[] = [
       </div>
     ),
   },
-  { id: "voices", title: "Two voices", bare: true, node: <VoicesSplit /> },
+  {
+    id: "voices",
+    title: "Two voices",
+    node: (
+      <div className="c-stack">
+        <p className="c-text">Pick the voice per transfer. Tap a side to switch the whole site to it.</p>
+        <div className="plate plate--split">
+          <VoicesSplit />
+        </div>
+      </div>
+    ),
+  },
   {
     id: "transfer",
     title: "One transfer",
     node: (
-      <div className="c-stack c-stack--wide">
-        <Kicker n="III">The same transfer</Kicker>
+      <div className="c-stack">
+        <p className="c-text">The same payment, as each voice treats it. Switch voice up top; in Hushed, hover a bar to peek.</p>
         <TransferSheet />
-        <span className="label faint c-hint">Switch voice up top. In Hushed, hover a bar to peek.</span>
       </div>
     ),
   },
-  { id: "movements", title: "Movements", node: <MovementsDial items={MOVEMENTS} /> },
+  {
+    id: "movements",
+    title: "Movements",
+    node: (
+      <div className="c-stack">
+        <p className="c-text">Six movements make up the wallet. Pick a numeral.</p>
+        <div className="plate">
+          <MovementsDial items={MOVEMENTS} />
+        </div>
+      </div>
+    ),
+  },
   {
     id: "listen",
     title: "Listen",
     node: (
-      <div className="c-stack c-stack--wide">
-        <Kicker n="V">Listen to a wallet</Kicker>
-        <h2 className="c-title">
+      <div className="c-stack">
+        <h3 className="c-title">
           Hear what <em>everyone</em> hears.
-        </h2>
+        </h3>
+        <p className="c-text">Paste any Solana address to see what an ordinary wallet tells the world about its owner.</p>
         <ListenCompact />
       </div>
     ),
@@ -94,10 +103,9 @@ const CHAMBERS: Chamber[] = [
     title: "View keys",
     node: (
       <div className="c-stack">
-        <Kicker n="VI">View keys</Kicker>
-        <h2 className="c-title">
+        <h3 className="c-title">
           Disclose with a <em>key,</em> not a leak.
-        </h2>
+        </h3>
         <p className="c-text">
           Your accountant needs the amount and the date, not your address or your memo. A view key reveals exactly what you
           tick. Sealed in your browser; nothing reaches a server.
@@ -113,19 +121,30 @@ const CHAMBERS: Chamber[] = [
       </div>
     ),
   },
-  { id: "score", title: "The score", node: <ScoreRing phases={PHASES} /> },
+  {
+    id: "score",
+    title: "The score",
+    node: (
+      <div className="c-stack">
+        <p className="c-text">The roadmap, in four phases. The solid arc is where we are.</p>
+        <div className="plate">
+          <ScoreRing phases={PHASES} />
+        </div>
+      </div>
+    ),
+  },
   {
     id: "token",
     title: TICKER,
     node: (
       <div className="c-stack">
-        <Kicker n="VIII">Token · Solana · pump.fun</Kicker>
-        <h2 className="c-ticker">{TICKER}</h2>
-        <div className="ca ca--c">
+        <span className="label soft">Token · Solana · pump.fun</span>
+        <h3 className="c-ticker">{TICKER}</h3>
+        <div className="ca">
           <code>{MINT || "Contract announced at launch. Trust no other."}</code>
           {MINT ? <CopyButton value={MINT} /> : <span className="btn" aria-hidden style={{ cursor: "default" }}>Soon</span>}
         </div>
-        <TokenStats inline />
+        <TokenStats />
         <div className="c-actions">
           <a className="btn btn--solid" href={LINKS.pumpfun} target="_blank" rel="noreferrer">
             Buy on pump.fun <span className="arrow">↗</span>
@@ -143,26 +162,23 @@ const CHAMBERS: Chamber[] = [
   {
     id: "questions",
     title: "Questions",
-    node: (
-      <div className="c-stack c-stack--wide">
-        <Kicker n="IX">Asked quietly</Kicker>
-        <FaqChamber items={FAQ} />
-      </div>
-    ),
+    node: <FaqChamber items={FAQ} />,
   },
   {
-    id: "later",
-    title: "Until later",
+    id: "legals",
+    title: "Legals",
     node: (
       <div className="c-stack">
-        <span className="label soft">Thank you &amp;</span>
-        <p className="c-finale">
-          Until <em>later.</em>
+        <p className="c-text">
+          {NAME} is in development. Hushed mode and view keys in the wallet are planned features, not live. {TICKER} is a
+          memecoin with no promise of value, profit or utility; it is not equity or a security. Nothing here is financial
+          advice.
+        </p>
+        <p className="c-text">
+          Nothing on this site asks you to connect a wallet or sign anything, and we will never ask for your recovery phrase.
+          Anyone who does is not us.
         </p>
         <div className="c-actions">
-          <a className="btn btn--solid" href={LINKS.pumpfun} target="_blank" rel="noreferrer">
-            Buy {TICKER} <span className="arrow">↗</span>
-          </a>
           <Link className="btn" href="/docs">
             Docs
           </Link>
@@ -170,61 +186,54 @@ const CHAMBERS: Chamber[] = [
             GitHub <span className="arrow">↗</span>
           </a>
         </div>
+        <span className="label faint">© {new Date().getFullYear()} {NAME}</span>
       </div>
     ),
   },
 ];
 
-const INTRO = (
+const FEATURES: Feature[] = [
+  {
+    panel: "voices",
+    tag: "Two voices",
+    art: "voices",
+    title: (
+      <>
+        <span className="dyn">ƒ</span> Aloud or <span className="dyn">pp</span> Hushed, per transfer
+      </>
+    ),
+  },
+  { panel: "listen", tag: "Live tool", art: "listen", title: "Listen to any wallet" },
+  { panel: "view-keys", tag: "Demo live", art: "key", title: "Seal a view key" },
+  { panel: "token", tag: "Token", art: "token", title: `${TICKER} on pump.fun` },
+  { panel: "score", tag: "The score", art: "score", title: "Phase I, Overture, is live" },
+];
+
+const PITCH = (
   <>
-    <div className="intro__corner intro__corner--tl label">
-      <Binary rows={4} cols={22} />
-    </div>
-    <div className="intro__corner intro__corner--tr label soft">
-      N°001 — Solana
-      <br />
-      Self-custody wallet
-      <br />
-      <span className="faint">Drag the coin ↺</span>
-    </div>
-
-    <h1 className="intro__word" aria-label="Sotto">
-      {"Sotto".split("").map((ch, i) => (
-        <span key={i} style={{ animationDelay: `${0.08 * i}s` }} aria-hidden>
-          {ch}
-        </span>
-      ))}
+    <span className="label soft">N°001 · Self-custody wallet · Solana</span>
+    <h1 className="deck__line">
+      Pay <em>sotto voce.</em>
     </h1>
-
-    <div className="intro__bar">
-      <div className="intro__pitch">
-        <p className="label" style={{ margin: 0 }}>
-          One wallet, two voices. Pay <span className="dyn">ƒ</span> aloud when it should be public,{" "}
-          <span className="dyn">pp</span> hushed when it is nobody else&rsquo;s business.
-        </p>
-        <div className="c-actions" style={{ justifyContent: "flex-start" }}>
-          <a className="btn btn--solid" href={LINKS.pumpfun} target="_blank" rel="noreferrer">
-            Buy {TICKER} <span className="arrow">↗</span>
-          </a>
-          <Link className="btn" href="/docs">
-            Read the docs
-          </Link>
-        </div>
-      </div>
-      <span className="cue label">
-        Scroll to open the coin <span className="cue__line" />
-      </span>
+    <p className="label deck__sub">
+      One wallet, two voices. Pay <span className="dyn">ƒ</span> aloud when it should be public,{" "}
+      <span className="dyn">pp</span> hushed when it is nobody else&rsquo;s business.
+    </p>
+    <div className="c-actions">
+      <a className="btn btn--solid" href={LINKS.pumpfun} target="_blank" rel="noreferrer">
+        Buy {TICKER} <span className="arrow">↗</span>
+      </a>
+      <a className="btn" href="#manifesto">
+        Open the folio
+      </a>
     </div>
   </>
 );
 
 export default function Home() {
   return (
-    <>
-      <main>
-        <CoinVault intro={INTRO} chambers={CHAMBERS} />
-      </main>
-      <SiteFooter />
-    </>
+    <main>
+      <Console pitch={PITCH} features={FEATURES} panels={PANELS} />
+    </main>
   );
 }

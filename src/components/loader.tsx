@@ -6,12 +6,13 @@ import { DYNAMICS, ENTERED_KEY, getMode, setMode, type Mode } from "@/lib/mode";
 /**
  * The entry sequence, once per browser session.
  *
- *   count  A lone 000→100 counter slides left to right across a black field (after
- *          daikifujita.com). A line of type runs under it, and every letter the counter passes
- *          is struck out with a solid bar: the site lowers its voice before it says a word.
- *   gate   Two doors, one per voice: [ ƒ ENTER ALOUD ]  [ pp ENTER HUSHED ].
- *          The choice sets the theme for the whole visit (it can be changed later in the header).
- *   exit   The black field splits along the counter's line and slides away top and bottom.
+ *   count  A black field (after primal-instinct.net). In the middle, one glyph morphs through the
+ *          dynamics marks, ppp → fff, as the site warms up; round it, a ring of ghost wordmarks
+ *          turns slowly. A small counter at the foot runs 000 → 100 (after daikifujita.com).
+ *   gate   The glyph settles and two doors appear, one per voice: [ ƒ ENTER ALOUD ]  [ pp ENTER
+ *          HUSHED ]. Pointing at a door shows its mark. The choice sets the theme for the visit
+ *          (it can be changed later in the header).
+ *   exit   The ring flies outward and the black lifts while the coin scene dollies in behind.
  *
  * Passing the gate writes ENTERED_KEY to sessionStorage; the boot script in <head> reads it on the
  * next load and hides this component with CSS before first paint, so it never flashes.
@@ -19,8 +20,8 @@ import { DYNAMICS, ENTERED_KEY, getMode, setMode, type Mode } from "@/lib/mode";
 
 type Phase = "count" | "gate" | "exit" | "gone";
 
-const LINE = "SOTTO VOCE — IN A LOWERED VOICE — PAY WITHOUT BEING OVERHEARD — ";
-const DURATION = 2600;
+const MARKS = ["ppp", "pp", "p", "mp", "mf", "f", "ff", "fff"];
+const DURATION = 2800;
 
 /** Eased progress with two short stalls, so it reads like real loading rather than a tween. */
 function progressAt(t: number): number {
@@ -33,9 +34,10 @@ function progressAt(t: number): number {
 export function Loader() {
   const [phase, setPhase] = useState<Phase>("count");
   const [p, setP] = useState(0);
+  const [glyph, setGlyph] = useState("ppp");
   const root = useRef<HTMLDivElement>(null);
 
-  // Count up. Skipped entirely when this session has already entered.
+  // Count up and morph the glyph. Skipped entirely when this session has already entered.
   useEffect(() => {
     if (document.documentElement.dataset.entered === "1") {
       setPhase("gone");
@@ -46,6 +48,7 @@ export function Loader() {
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (reduced) {
       setP(1);
+      setGlyph(DYNAMICS[getMode()].mark);
       setPhase("gate");
       return;
     }
@@ -55,8 +58,15 @@ export function Loader() {
     const step = (now: number) => {
       const value = progressAt(now - start);
       setP(value);
+      // Swells from ppp to fff as it loads, flickering between neighbours on the way.
+      const base = Math.floor(value * (MARKS.length - 1));
+      setGlyph(MARKS[Math.min(MARKS.length - 1, base + (Math.floor(now / 150) % 2))]);
       if (now - start < DURATION) frame = requestAnimationFrame(step);
-      else setTimeout(() => setPhase("gate"), 380);
+      else
+        setTimeout(() => {
+          setGlyph(DYNAMICS[getMode()].mark);
+          setPhase("gate");
+        }, 300);
     };
     frame = requestAnimationFrame(step);
     return () => cancelAnimationFrame(frame);
@@ -78,79 +88,85 @@ export function Loader() {
   function enter(mode: Mode) {
     if (phase === "exit" || phase === "gone") return;
     setMode(mode);
+    setGlyph(DYNAMICS[mode].mark);
     try {
       sessionStorage.setItem(ENTERED_KEY, "1");
     } catch {
       // Storage blocked: the loader will simply play again next visit.
     }
     setPhase("exit");
-    // Let the page start its entrance while the shutters are still opening.
+    // Start the page's entrance while the black is still lifting.
     setTimeout(() => {
       document.documentElement.dataset.entered = "1";
       document.documentElement.style.overflow = "";
       window.dispatchEvent(new Event("sotto:entered"));
-    }, 450);
-    setTimeout(() => setPhase("gone"), 1200);
+    }, 350);
+    setTimeout(() => setPhase("gone"), 1400);
   }
 
   if (phase === "gone") return null;
 
-  const letters = [...LINE];
-  const count = String(Math.round(p * 100)).padStart(3, "0");
-
   return (
     <div className="loader" data-phase={phase} ref={root} role="dialog" aria-modal="true" aria-label="Entering Sotto">
-      <div className="loader__half loader__half--top" />
-      <div className="loader__half loader__half--bottom" />
-
-      <div className="loader__stage">
-        <span className="loader__corner" style={{ top: 20, left: "var(--gutter)" }}>
-          Sotto / N°001
-        </span>
-        <span className="loader__corner" style={{ top: 20, right: "var(--gutter)" }}>
-          Solana · mainnet
-        </span>
-        <span className="loader__corner" style={{ bottom: 20, left: "var(--gutter)" }}>
-          {phase === "count" ? "Establishing a quiet line" : "Line is quiet"}
-        </span>
-
-        <div className="loader__track" style={{ "--p": p } as React.CSSProperties}>
-          <span className="loader__count" aria-live="off">
-            {count}
+      <div className="loader__ring" aria-hidden style={{ "--p": p } as React.CSSProperties}>
+        {Array.from({ length: 6 }, (_, i) => (
+          <span key={i} style={{ "--i": i } as React.CSSProperties}>
+            Sotto
           </span>
-          <div className="loader__line" aria-hidden>
-            {letters.map((ch, i) => (
-              <i key={i} data-redacted={ch !== " " && (i + 0.5) / letters.length < p}>
-                {ch === " " ? " " : ch}
-              </i>
-            ))}
-          </div>
-        </div>
-
-        <div className="loader__gate">
-          <p>Choose a voice. You can change it at any time.</p>
-          <div className="loader__doors">
-            {(["aloud", "hushed"] as const).map((voice) => (
-              <button key={voice} type="button" className="door" data-voice={voice} onClick={() => enter(voice)}>
-                <span className="door__bracket">[</span>
-                <span className="dyn">{DYNAMICS[voice].mark}</span>
-                Enter {DYNAMICS[voice].label}
-                <span className="door__bracket">]</span>
-              </button>
-            ))}
-          </div>
-          <p>
-            <span className="dyn" style={{ textTransform: "none", fontSize: 13 }}>ƒ</span> aloud — public, like any wallet
-            &nbsp;·&nbsp; <span className="dyn" style={{ textTransform: "none", fontSize: 13 }}>pp</span> hushed — off the record
-          </p>
-        </div>
-
-        {phase === "count" && (
-          <button type="button" className="loader__skip" onClick={() => setPhase("gate")}>
-            Skip ↘
-          </button>
-        )}
+        ))}
       </div>
+
+      <div className="loader__glyph" aria-hidden>
+        <span key={glyph}>{glyph}</span>
+      </div>
+
+      <span className="loader__corner" style={{ top: 20, left: "var(--gutter)" }}>
+        Sotto / N°001
+      </span>
+      <span className="loader__corner" style={{ top: 20, right: "var(--gutter)" }}>
+        Solana · mainnet
+      </span>
+
+      <div className="loader__gate">
+        <div className="loader__doors">
+          {(["aloud", "hushed"] as const).map((voice) => (
+            <button
+              key={voice}
+              type="button"
+              className="door"
+              data-voice={voice}
+              onClick={() => enter(voice)}
+              onPointerEnter={() => setGlyph(DYNAMICS[voice].mark)}
+              onFocus={() => setGlyph(DYNAMICS[voice].mark)}
+            >
+              <span className="door__bracket">[</span>
+              <span className="dyn">{DYNAMICS[voice].mark}</span>
+              Enter {DYNAMICS[voice].label}
+              <span className="door__bracket">]</span>
+            </button>
+          ))}
+        </div>
+        <p>
+          <span className="dyn">ƒ</span> aloud — public, like any wallet &nbsp;·&nbsp; <span className="dyn">pp</span> hushed — off the
+          record
+        </p>
+      </div>
+
+      <span className="loader__status" aria-live="off">
+        {phase === "count" ? (
+          <>
+            Loading <b>{String(Math.round(p * 100)).padStart(3, "0")}</b>
+          </>
+        ) : (
+          "Choose a voice"
+        )}
+      </span>
+
+      {phase === "count" && (
+        <button type="button" className="loader__skip" onClick={() => setPhase("gate")}>
+          Skip ↘
+        </button>
+      )}
     </div>
   );
 }

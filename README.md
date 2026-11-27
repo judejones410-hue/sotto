@@ -70,16 +70,17 @@ All optional. See [`.env.example`](.env.example).
 src/
   app/
     layout.tsx          fonts, boot script, loader, header
-    page.tsx            home: the coin, and the ten chambers inside it
+    page.tsx            home: one-screen console over the coin, sections in the folio
     docs/page.tsx       user + developer docs (themed like the site)
     keys/               /keys (seal) and /keys/open (read) view keys
     api/
       exposure/         GET  public chain data for an address
       token/            GET  $SOTTO price / market cap via DexScreener
+      pulse/            GET  live slot + TPS for the home readout
       health/           GET  liveness probe
     globals.css         the whole theme: both voices, type, controls
     not-found.tsx       404 "tacet"
-  components/           loader, coin (three.js), coin-vault (rim nav + chambers), tools …
+  components/           loader, coin (three.js), console + folio, player, tools …
   lib/                  brand, voices, view-key crypto, Solana helpers
   server/               RPC client + rate limiter (server only)
 docs/

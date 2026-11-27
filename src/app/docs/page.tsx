@@ -158,8 +158,8 @@ export default function DocsPage() {
             </Note>
             <h3>On screen, too</h3>
             <p>
-              Switching to <em>pp</em> in the header also hushes the site. Sample amounts and names are blacked out, and the
-              coin frosts over. Hover a blacked-out line to peek, as the owner of a wallet could.
+              Switching to <em>pp</em> in the header also hushes the site. Sample amounts and names are blacked out, the
+              coin darkens to graphite, and the score player closes its filter to a murmur. Hover a blacked-out line to peek, as the owner of a wallet could.
             </p>
           </section>
 
@@ -178,8 +178,8 @@ export default function DocsPage() {
               </thead>
               <tbody>
                 <tr><td>View keys: seal and open</td><td>Live, working</td><td><Link href="/keys">/keys</Link></td></tr>
-                <tr><td>Exposure check</td><td>Live, working</td><td><Link href="/#listen">Inside the coin, V</Link></td></tr>
-                <tr><td>{TICKER} market figures</td><td>Live after launch</td><td><Link href="/#token">Inside the coin, VIII</Link></td></tr>
+                <tr><td>Exposure check</td><td>Live, working</td><td><Link href="/#listen">Home → folio, Listen</Link></td></tr>
+                <tr><td>{TICKER} market figures</td><td>Live after launch</td><td><Link href="/#token">Home → folio, $SOTTO</Link></td></tr>
                 <tr><td>Wallet beta (Aloud)</td><td>Next</td><td>Phase II</td></tr>
                 <tr><td>Hushed transfers</td><td>Planned</td><td>Phase III</td></tr>
               </tbody>
@@ -332,6 +332,14 @@ record   { "v": 1, "label": "For my accountant",
               DexScreener can&rsquo;t be reached.
             </p>
 
+            <h3>GET /api/pulse</h3>
+            <p>
+              The live network readout on the home console: the current slot and transactions per second. One answer is
+              cached in memory for 5 seconds and shared by every visitor, so a crowd costs the node one call.
+            </p>
+            <Code title="Response · 200" lang="json">{`
+{ "slot": 318442019, "tps": 3912, "at": "2026-11-27T10:00:00.000Z" }`}</Code>
+
             <h3>GET /api/health</h3>
             <Code title="Response · 200" lang="json">{`
 { "ok": true, "name": "${NAME}", "time": "2026-11-27T10:00:00.000Z", "privateRpc": false, "mintSet": false }`}</Code>
@@ -365,12 +373,12 @@ npm run dev                  # http://localhost:3000`}</Code>
             <Code title="Project layout" lang="tree">{`
 src/
   app/
-    page.tsx            home page: the coin and the ten chambers inside it
+    page.tsx            home page: one-screen console over the coin
     docs/page.tsx       this page
     keys/               seal (/keys) and open (/keys/open) view keys
-    api/                exposure, token, health  (the backend)
+    api/                exposure, token, pulse, health  (the backend)
     globals.css         the whole theme: both voices, type, controls
-  components/           loader, coin, coin-vault (rim + chambers), header …
+  components/           loader, coin scene, console + folio, player, header …
   lib/                  brand, voices, view-key crypto, Solana helpers
   server/               RPC client and rate limiter (server only)
 docs/                   ARCHITECTURE.md, DESIGN.md`}</Code>

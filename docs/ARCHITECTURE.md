@@ -8,6 +8,8 @@ Sotto's site is a single **Next.js 16** (App Router, TypeScript) app with no dat
  Loader → sets voice, sessionStorage
  Header voice switch → <html data-mode>
  Coin (three.js, lazy)
+ Readout ────────── GET /api/pulse ─────▶  5s shared cache → rpc.ts ───────▶ Solana RPC
+ Player ─────────── Web Audio (local) ──✕  (synthesised, no files)
  ListenCompact ──── GET /api/exposure ──▶  rate limit → rpc.ts ─────────────▶ Solana RPC
  TokenStats ─────── GET /api/token ─────▶  30s cache ───────────────────────▶ DexScreener
  ViewKeyComposer ── WebCrypto (local) ──✕  (never reaches the server)
@@ -20,10 +22,11 @@ Sotto's site is a single **Next.js 16** (App Router, TypeScript) app with no dat
 |---|---|---|
 | Voice state | `src/lib/mode.ts` | `aloud` / `hushed` lives on `<html data-mode>`, so CSS themes the whole site without a React re-render. It is saved in `localStorage`, and changes go out as a `sotto:mode` event. |
 | Boot script | `BOOT_SCRIPT` in `mode.ts` | Runs inline in `<head>` before first paint. It sets the saved voice, and hides the loader if this session has already entered. |
-| Loader | `src/components/loader.tsx` | `count → gate → exit`. Plays once per session (`sessionStorage["sotto.entered"]`). It fires `sotto:entered` so the hero can start its entrance. |
-| Coin vault | `src/components/coin-vault.tsx` | The home page. A sticky stage maps scroll to `--open` / `--iris` / `--rim` CSS variables and to the active chamber. It also renders the lettered rim (navigation) and the chambers. Its state is shared with the 3D coin through `src/lib/stage.ts`. |
-| Coin | `src/components/coin.tsx` | three.js is imported dynamically. It uses a lathe-turned body with the logo bump-mapped on its faces. Each frame it reads `stage` to travel from the intro slot to the centre, grow to the DOM rim's exact size and dissolve. Changing voice flips the coin and crossfades the material, and rendering pauses off-screen. |
-| Chambers | `src/components/chambers.tsx` | The interactive sections inside the coin: the voices split, the movements dial, the score ring, the compact exposure check and the questions. |
+| Loader | `src/components/loader.tsx` | `count → gate → exit`. A glyph morphs ppp → fff inside a turning ring of ghost wordmarks while a counter runs to 100, then two doors pick the voice. Plays once per session (`sessionStorage["sotto.entered"]`). It fires `sotto:entered` so the coin can dolly in. |
+| Console | `src/components/console.tsx` | The home page: one fixed screen. Renders the readout, the feature-card carousel, the player and the folio (side panel). The folio follows `location.hash` (`/#listen` opens it on Listen; Escape closes it and clears the hash). The current card and whether the folio is open are shared with the coin through `src/lib/stage.ts`. |
+| Coin | `src/components/coin.tsx` | three.js is imported dynamically. A lathe-turned body with reeding on the edge and the engraving (drawn on a canvas) bump-mapped on both faces. Each frame it eases toward the shot named by `stage.shot`, or aside when `stage.folio` is set. Changing voice flips the coin and crossfades material and light. |
+| Player | `src/components/player.tsx` | The score as six drones, one per roadmap movement, synthesised with Web Audio. Nothing plays until pressed. Hushed closes the low-pass filter to a murmur; Aloud opens it. |
+| Sections | `src/components/chambers.tsx` | The interactive folio sections: the voices split, the movements dial, the score ring, the compact exposure check and the questions. |
 | Tools | `chambers.tsx` (exposure), `view-key-*.tsx` | Client components. The only network call they make goes to this site's own `/api`. |
 
 Pages are statically prerendered (`/`, `/docs`, `/keys`, `/keys/open`). Only `/api/*` runs on demand.
@@ -39,6 +42,7 @@ All routes are read-only `GET` handlers in `src/app/api/*/route.ts`. Each file s
   4. Fetches the five newest transactions with `getTransaction` (`jsonParsed`) to list counterparties.
   5. Token counts fail soft. Balance and history failures return `502`.
 - **`/api/token`**: reads DexScreener's `tokens/v1/solana/<mint>` and picks the deepest pool. It is cached for 30 s with `next.revalidate`. It returns `prelaunch` while no mint is configured.
+- **`/api/pulse`**: current slot (`getSlot`) and TPS (`getRecentPerformanceSamples`) for the home readout. One reading is cached in memory for 5 s and shared by every visitor; if the node fails, the last good reading is served.
 - **`/api/health`**: liveness. It reports whether a private RPC and the mint are configured, but never their values.
 
 `src/server/*` imports `server-only`, so RPC URLs and keys can never be bundled into client code.
