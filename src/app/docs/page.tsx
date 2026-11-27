@@ -250,6 +250,12 @@ record   { "v": 1, "label": "For my accountant",
               connected. Your browser asks our server, and our server asks a Solana RPC node, so your IP address is never
               handed to a third-party node.
             </p>
+            <p>
+              The answer is drawn as a silent waveform, the <em>trace</em>. While it listens, a sweep runs across it. Then each
+              transaction becomes a spike, oldest on the left and newest on the right, and the balance, holdings and contacts
+              raise the floor. The wallet gets a dynamics marking for how loud it is, from <span className="dyn">ppp</span>{" "}
+              (almost silent) to <span className="dyn">ƒƒ</span> (very loud). There is no sound; the site is silent.
+            </p>
             <Note>
               Checks are limited to eight a minute per visitor. While the site uses Solana&rsquo;s public RPC node, busy
               moments can return &ldquo;the Solana node is busy&rdquo;; wait a few seconds and try again.

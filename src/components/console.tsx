@@ -304,7 +304,9 @@ function FeatureArt({ kind }: { kind: Art }) {
         <svg {...common}>
           {Array.from({ length: 23 }, (_, i) => {
             const h = 8 + Math.abs(Math.sin(i * 1.7) * 34) + (i % 5) * 3;
-            return <rect key={i} x={6 + i * 3.9} y={50 - h / 2} width="1.6" height={h} className="art__fill" />;
+            return (
+              <rect key={i} x={6 + i * 3.9} y={50 - h / 2} width="1.6" height={h} className="art__fill art__wave" style={{ "--i": i } as React.CSSProperties} />
+            );
           })}
           <line x1="0" y1="50" x2="100" y2="50" className="art__line" />
         </svg>

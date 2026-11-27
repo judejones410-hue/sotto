@@ -1623,6 +1623,37 @@ html.is-console body { overflow: hidden; height: 100%; }
 }
 .listen-c__out { display: grid; gap: 10px; }
 
+/* The trace: a silent waveform of how loud a wallet is (see trace.tsx). */
+.trace { margin: 0; display: grid; gap: 6px; }
+.trace svg { display: block; width: 100%; height: 64px; overflow: visible; }
+.trace__bar { fill: var(--ink); }
+.trace[data-state="idle"] .trace__bar,
+.trace[data-state="error"] .trace__bar { fill: var(--ink-faint); }
+.trace__axis { stroke: var(--line); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.trace__sweep {
+  stroke: var(--signal);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+  filter: drop-shadow(0 0 4px var(--signal));
+  transition: opacity 0.3s;
+}
+.trace__read { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.trace__read .dyn { font-size: 1.5em; }
+
+/* The Listen card's waveform breathes, as if it is always listening. */
+.art__wave {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: breathe 2.6s ease-in-out infinite;
+  animation-delay: calc(var(--i) * -0.13s);
+}
+@keyframes breathe {
+  50% { transform: scaleY(0.5); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .art__wave { animation: none; }
+}
+
 /* Questions. */
 .faq-c { display: grid; gap: 18px; width: 100%; }
 .faq-c__qs {

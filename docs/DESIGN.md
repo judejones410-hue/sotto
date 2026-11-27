@@ -75,6 +75,7 @@ Inner pages (docs, view keys) use hairlines (`--line`) instead of boxes, and num
 - *sotto voce* in the headline keeps lowering its voice (a slow fade and back). In Hushed, "nobody else's business" is redacted by a wiping bar every few seconds.
 - The coin is a rigid body (`src/lib/coin-physics.ts`): grab it and it turns freely under the pointer, let go and it keeps spinning, flick up or tap to toss it; it bounces and rattles flat on landing.
 - Binary asides keep re-dealing a few digits (`<Binary>`).
+- Listen draws a silent waveform (the trace): a sweep while it scans, then the wallet's own spikes, springing into place, with a dynamics marking for how loud it is (ppp … ƒƒ). The Listen card's bars breathe on the deck. No sound anywhere.
 - `prefers-reduced-motion` turns all of it off.
 
 ## Voice and copy

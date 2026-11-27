@@ -9,6 +9,7 @@ import { useEffect, useState } from "react";
 import { DYNAMICS, setMode, type Mode } from "@/lib/mode";
 import { isAddress, shorten } from "@/lib/solana";
 import { useMode } from "./use-mode";
+import { Trace } from "./trace";
 
 /* -------------------------------------------------------------------------------------------- */
 /* II. Two voices: the face split down the middle, paper on the left, graphite on the right.     */
@@ -161,6 +162,7 @@ export function ListenCompact() {
       return;
     }
     setState("loading");
+    setResult(null);
     try {
       const res = await fetch(`/api/exposure?address=${encodeURIComponent(value)}`);
       const body = await res.json();
@@ -192,6 +194,8 @@ export function ListenCompact() {
           {state === "loading" ? "…" : "Listen"}
         </button>
       </form>
+
+      <Trace state={state} heard={result} />
 
       {state === "error" && (
         <p className="label listen-c__note" role="alert">
