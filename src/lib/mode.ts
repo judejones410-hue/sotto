@@ -13,8 +13,6 @@
 export type Mode = "aloud" | "hushed";
 
 export const MODE_KEY = "sotto.mode";
-/** sessionStorage flag: the loader has been passed this session. */
-export const ENTERED_KEY = "sotto.entered";
 const EVENT = "sotto:mode";
 
 export const DYNAMICS: Record<Mode, { mark: string; label: string; meaning: string }> = {
@@ -43,8 +41,7 @@ export function subscribeMode(onChange: () => void) {
 }
 
 /**
- * Runs inline in <head> before first paint, so the page never flashes the wrong theme and the
- * loader never flashes for someone who already entered this session.
+ * Runs inline in <head> before first paint, so the page never flashes the wrong theme.
  * Kept as a plain string because it must execute before React loads.
  */
-export const BOOT_SCRIPT = `(function(){try{var d=document.documentElement;var m=localStorage.getItem("${MODE_KEY}");d.dataset.mode=m==="aloud"?"aloud":"hushed";if(sessionStorage.getItem("${ENTERED_KEY}"))d.dataset.entered="1";}catch(e){document.documentElement.dataset.mode="hushed";}})();`;
+export const BOOT_SCRIPT = `(function(){try{var d=document.documentElement;var m=localStorage.getItem("${MODE_KEY}");d.dataset.mode=m==="aloud"?"aloud":"hushed";}catch(e){document.documentElement.dataset.mode="hushed";}})();`;

@@ -69,7 +69,7 @@ All optional. See [`.env.example`](.env.example).
 ```
 src/
   app/
-    layout.tsx          fonts, boot script, loader, header
+    layout.tsx          fonts, boot script, header
     page.tsx            home: one-screen console over the coin, sections in the folio
     docs/page.tsx       user + developer docs (themed like the site)
     keys/               /keys (seal) and /keys/open (read) view keys
@@ -80,7 +80,7 @@ src/
       health/           GET  liveness probe
     globals.css         the whole theme: both voices, type, controls
     not-found.tsx       404 "tacet"
-  components/           loader, coin (three.js), console + folio, player, tools …
+  components/           coin (three.js), console + folio, player, tools …
   lib/                  brand, voices, view-key crypto, Solana helpers
   server/               RPC client + rate limiter (server only)
 docs/

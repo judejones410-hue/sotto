@@ -3,7 +3,6 @@ import { Fragment_Mono } from "next/font/google";
 import "./globals.css";
 import { DESCRIPTION, NAME, TAGLINE } from "@/lib/brand";
 import { BOOT_SCRIPT } from "@/lib/mode";
-import { Loader } from "@/components/loader";
 import { SiteHeader } from "@/components/site-header";
 import { ScrollProgress } from "@/components/scroll-progress";
 
@@ -29,7 +28,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" className={mono.variable} data-mode="hushed" suppressHydrationWarning>
       <head>
-        {/* Sets the saved voice and the "already entered" flag before first paint. */}
+        {/* Sets the saved voice before first paint, so the theme never flashes. */}
         <script dangerouslySetInnerHTML={{ __html: BOOT_SCRIPT }} />
         <link rel="preconnect" href="https://api.fontshare.com" />
         <link rel="preconnect" href="https://cdn.fontshare.com" crossOrigin="" />
@@ -40,7 +39,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         />
       </head>
       <body id="top">
-        <Loader />
         <SiteHeader />
         <ScrollProgress />
         {children}

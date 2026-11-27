@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { getMode, subscribeMode } from "@/lib/mode";
+import { stage } from "@/lib/stage";
 
 /**
  * The transport in the corner of the dashboard (after the record-label player on
@@ -10,6 +11,9 @@ import { getMode, subscribeMode } from "@/lib/mode";
  *
  * The voice changes the sound as well as the page: Aloud opens the filter up, Hushed closes it
  * down to a murmur. Nothing plays until the visitor presses play (browsers require it anyway).
+ *
+ * While it plays, an analyser measures the loudness: it drives the little level meter here, the
+ * coin's light (stage.level), and the playhead on the staff across the deck (--play on <html>).
  */
 
 type Track = { title: string; notes: number[]; length: number };
@@ -34,7 +38,8 @@ export function Player() {
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [elapsed, setElapsed] = useState(0);
-  const audio = useRef<{ ctx: AudioContext; master: GainNode; filter: BiquadFilterNode; voice: Voice | null } | null>(null);
+  const audio = useRef<{ ctx: AudioContext; master: GainNode; filter: BiquadFilterNode; analyser: AnalyserNode; voice: Voice | null } | null>(null);
+  const meter = useRef<HTMLSpanElement>(null);
   const startedAt = useRef(0);
 
   /** Builds one chord: two slightly detuned oscillators per note, each breathing on its own LFO. */
@@ -94,8 +99,11 @@ export function Player() {
       filter.Q.value = 0.8;
       const master = ctx.createGain();
       master.gain.value = VOLUME;
+      const analyser = ctx.createAnalyser();
+      analyser.fftSize = 256;
+      filter.connect(analyser);
       filter.connect(master).connect(ctx.destination);
-      audio.current = { ctx, master, filter, voice: null };
+      audio.current = { ctx, master, filter, analyser, voice: null };
     }
     const a = audio.current;
     if (playing) {
@@ -123,6 +131,34 @@ export function Player() {
     return () => clearInterval(id);
   });
 
+  // Loudness → meter, coin light and playhead, every frame while playing.
+  useEffect(() => {
+    const root = document.documentElement;
+    if (!playing) {
+      stage.level = 0;
+      meter.current?.style.setProperty("--lv", "0");
+      delete root.dataset.playing;
+      return;
+    }
+    root.dataset.playing = "true";
+    const buf = new Uint8Array(128);
+    let frame = 0;
+    const loop = () => {
+      frame = requestAnimationFrame(loop);
+      const a = audio.current;
+      if (!a) return;
+      a.analyser.getByteTimeDomainData(buf);
+      let sum = 0;
+      for (const v of buf) sum += ((v - 128) / 128) ** 2;
+      const level = Math.min(1, Math.sqrt(sum / buf.length) * 3.2);
+      stage.level += (level - stage.level) * 0.2;
+      meter.current?.style.setProperty("--lv", stage.level.toFixed(3));
+      root.style.setProperty("--play", Math.min(1, (a.ctx.currentTime - startedAt.current) / TRACKS[index].length).toFixed(4));
+    };
+    loop();
+    return () => cancelAnimationFrame(frame);
+  }, [playing, index]);
+
   // The voice opens or closes the filter.
   useEffect(
     () =>
@@ -134,7 +170,14 @@ export function Player() {
   );
 
   // Stop the sound and free the audio device when leaving the page.
-  useEffect(() => () => void audio.current?.ctx.close(), []);
+  useEffect(
+    () => () => {
+      void audio.current?.ctx.close();
+      stage.level = 0;
+      delete document.documentElement.dataset.playing;
+    },
+    [],
+  );
 
   const track = TRACKS[index];
   return (
@@ -156,6 +199,11 @@ export function Player() {
           </svg>
         </button>
       </div>
+      <span className="player__meter" ref={meter} aria-hidden>
+        {[0.6, 1, 0.8, 0.45, 0.7].map((f, i) => (
+          <i key={i} style={{ "--f": f } as React.CSSProperties} />
+        ))}
+      </span>
       <div className="player__title" aria-live="polite">
         <span className="player__marquee">
           {[0, 1].map((k) => (

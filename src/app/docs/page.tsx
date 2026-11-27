@@ -378,7 +378,7 @@ src/
     keys/               seal (/keys) and open (/keys/open) view keys
     api/                exposure, token, pulse, health  (the backend)
     globals.css         the whole theme: both voices, type, controls
-  components/           loader, coin scene, console + folio, player, header …
+  components/           coin scene, console + folio, player, header …
   lib/                  brand, voices, view-key crypto, Solana helpers
   server/               RPC client and rate limiter (server only)
 docs/                   ARCHITECTURE.md, DESIGN.md`}</Code>

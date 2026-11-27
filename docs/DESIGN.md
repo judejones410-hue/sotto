@@ -7,9 +7,9 @@ Sotto borrows the language of a printed score. Every page, control and doc follo
 | From | What we took |
 |---|---|
 | adrienquechon.com | A grey field lit from the middle, high-contrast didone capitals with an italic word swapped in, small mono labels, binary asides, a boxed progress bar, and a big serif goodbye at the end. |
-| daikifujita.com | The loader's counter and its bracketed gate, and the two-mode switch idea. |
+| daikifujita.com | The two-mode switch idea. |
 | rolfjensen.studio | A huge italic wordmark and spaced mono navigation. |
-| primal-instinct.net | The home as a one-screen dashboard over a dark, slowly drifting carved disc; the boxed nav; feature cards with a tag, dots and *View more*; a transport player in the corner; and the loader's morphing centre glyph inside a ring of ghost figures. |
+| primal-instinct.net | The home as a one-screen dashboard over a dark, slowly drifting carved disc; the boxed nav; feature cards with a tag, dots and *View more*; a transport player in the corner; and a morphing centre glyph (ours plays on every change of voice). |
 
 ## Two voices = two palettes
 
@@ -25,7 +25,7 @@ Everything is themed from `<html data-mode>`. Tokens are in `src/app/globals.css
 
 ## Type
 
-- **Boska** (Fontshare): anything that *speaks*. That means headlines (uppercase, weight 300, tight leading), the italic swash word inside them (`<em>`), the dynamics marks `ƒ` and `pp` (`.dyn`), and the reading text in the docs.
+- **Boska** (Fontshare): anything that *speaks*. That means headlines (uppercase, weight 400 so they read bright over the coin, tight leading), the italic swash word inside them (`<em>`), the dynamics marks `ƒ` and `pp` (`.dyn`), and the reading text in the docs.
 - **Fragment Mono**: anything that *labels, counts or measures*. That means nav, buttons, labels, tables, code and body copy on the home page.
 - Never add a third family. Never use a system sans.
 
@@ -54,7 +54,12 @@ Inner pages (docs, view keys) use hairlines (`--line`) instead of boxes, and num
 ## Motion
 
 - Easing `cubic-bezier(0.7, 0, 0.2, 1)` for wipes, and `cubic-bezier(0.16, 1, 0.3, 1)` for reveals.
-- The camera eases between shots (no cuts) and dollies in from the dark on entry. Cards and folio panels arrive by un-blurring a few pixels upward.
+- No loading screen. On load the coin drops in tumbling and wobbles flat like a coin settling on a table, the camera dollies in, the five-line staff draws itself across the deck and the HUD cascades up.
+- The camera eases between shots (no cuts). Cards wipe in left to right; folio panels un-blur a few pixels upward.
+- The coin: the key light slowly circles and a glint crosses the face every nine seconds. Drag or scroll turns it like a dial; a tap tosses it.
+- Changing voice plays as a dynamics marking in the middle of the screen: a crescendo (pp → p → mp → mf → ƒ with an opening hairpin) up to Aloud, a diminuendo back down to Hushed, while the coin flips.
+- *sotto voce* in the headline keeps lowering its voice (a slow fade and back). In Hushed, "nobody else's business" is redacted by a wiping bar every few seconds.
+- The score player's analyser drives a five-bar level meter, the coin's light, and a playhead along the staff.
 - Binary asides keep re-dealing a few digits (`<Binary>`).
 - `prefers-reduced-motion` turns all of it off.
 

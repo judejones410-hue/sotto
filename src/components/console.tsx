@@ -2,8 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { stage } from "@/lib/stage";
-import { onEntered, useMode } from "./use-mode";
-import { DYNAMICS } from "@/lib/mode";
+import { useMode } from "./use-mode";
+import { DYNAMICS, getMode, subscribeMode } from "@/lib/mode";
 import { Coin } from "./coin";
 import { Player } from "./player";
 import { Clock } from "./clock";
@@ -28,7 +28,6 @@ type Art = "voices" | "listen" | "key" | "token" | "score";
 export function Console({ pitch, features, panels }: { pitch: React.ReactNode; features: Feature[]; panels: Panel[] }) {
   const [card, setCard] = useState(0);
   const [held, setHeld] = useState(false);
-  const [entered, setEntered] = useState(false);
   const [open, setOpen] = useState<number | null>(null);
   const folio = useRef<HTMLElement>(null);
   const opener = useRef<HTMLElement | null>(null);
@@ -74,16 +73,13 @@ export function Console({ pitch, features, panels }: { pitch: React.ReactNode; f
     return () => window.removeEventListener("keydown", onKey);
   }, [open, show]);
 
-  useEffect(() => onEntered(() => setEntered(true)), []);
-
-  // The carousel advances on its own (once past the loader) until someone points at it or the
-  // folio is open.
+  // The carousel advances on its own until someone points at it or the folio is open.
   useEffect(() => {
     stage.shot = card;
-    if (!entered || held || open !== null) return;
+    if (held || open !== null) return;
     const id = setTimeout(() => setCard((c) => (c + 1) % features.length), 6500);
     return () => clearTimeout(id);
-  }, [card, entered, held, open, features.length]);
+  }, [card, held, open, features.length]);
 
   const f = features[card];
   const p = open !== null ? panels[open] : null;
@@ -92,9 +88,13 @@ export function Console({ pitch, features, panels }: { pitch: React.ReactNode; f
     <div className="console" data-folio={open !== null ? "open" : "closed"}>
       <Coin />
       <div className="console__vignette" aria-hidden />
+      <VoiceFlash />
 
       <div className="console__hud" inert={open !== null}>
-        <Readout />
+        <div className="console__tl">
+          <Readout />
+          <p className="console__hint label faint">Drag the coin to turn it · tap it to toss</p>
+        </div>
 
         <div className="deck">
           <div className="deck__pitch">{pitch}</div>
@@ -121,7 +121,15 @@ export function Console({ pitch, features, panels }: { pitch: React.ReactNode; f
             </div>
           </div>
 
-          <div className="deck__rule" aria-hidden />
+          {/* The rule across the deck is a five-line staff; the score player's playhead runs along it. */}
+          <div className="deck__rule staff" aria-hidden>
+            <i />
+            <i />
+            <i />
+            <i />
+            <i />
+            <span className="staff__head" />
+          </div>
 
           <div className="deck__legal label">
             <button type="button" className="link" onClick={() => show("legals")}>
@@ -176,6 +184,44 @@ export function Console({ pitch, features, panels }: { pitch: React.ReactNode; f
           )}
         </div>
       </aside>
+    </div>
+  );
+}
+
+/* -------------------------------------------------------------------------------------------- */
+/* Voice flash: switching voice is played as a dynamics marking in the middle of the screen. Up to */
+/* Aloud is a crescendo (pp → ƒ, hairpin opening); down to Hushed a diminuendo (ƒ → pp, closing). */
+
+const CRESCENDO = ["pp", "p", "mp", "mf", "ƒ"];
+
+function VoiceFlash() {
+  const [glyph, setGlyph] = useState<string | null>(null);
+  const [up, setUp] = useState(true);
+
+  useEffect(() => {
+    let timers: number[] = [];
+    const off = subscribeMode(() => {
+      timers.forEach(clearTimeout);
+      const rising = getMode() === "aloud";
+      const steps = rising ? CRESCENDO : [...CRESCENDO].reverse();
+      setUp(rising);
+      timers = steps.map((g, i) => window.setTimeout(() => setGlyph(g), i * 110));
+      timers.push(window.setTimeout(() => setGlyph(null), steps.length * 110 + 650));
+    });
+    return () => {
+      off();
+      timers.forEach(clearTimeout);
+    };
+  }, []);
+
+  return (
+    <div className="flash" data-on={glyph !== null} aria-hidden>
+      <span className="flash__glyph" key={glyph ?? "-"}>
+        {glyph}
+      </span>
+      <svg className="flash__hairpin" viewBox="0 0 240 24" key={`${up}-${glyph !== null}`}>
+        <path d={up ? "M2 12 238 2M2 12 238 22" : "M2 2 238 12M2 22 238 12"} />
+      </svg>
     </div>
   );
 }

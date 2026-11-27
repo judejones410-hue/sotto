@@ -2,7 +2,6 @@
 
 import { useEffect, useRef } from "react";
 import { getMode, subscribeMode } from "@/lib/mode";
-import { onEntered } from "./use-mode";
 import { stage } from "@/lib/stage";
 
 /**
@@ -19,8 +18,15 @@ import { stage } from "@/lib/stage";
  * The face is engraved from a canvas: a ring of cells holding the dynamics marks (ppp … fff),
  * the motto round the edge, a five-line staff, and the wordmark. The coin is the logo.
  *
- * On entry the camera dollies in from the dark. Switching voice flips the coin over while the
- * material crossfades. three.js is imported dynamically so it never weighs down the first paint.
+ * Motion, all of it tied to the coin being a coin:
+ *   entry     it drops in tumbling, lands, and wobbles flat like a coin settling on a table
+ *   light     the key light slowly circles, and every few seconds a glint runs across the relief
+ *   drag      turns the coin like a dial, with inertia (the mouse wheel does too)
+ *   tap       tosses it: up, two flips, land, wobble
+ *   voice     switching flips it over while metal and light crossfade
+ *   music     while the score player plays, the light breathes with its level (stage.level)
+ *
+ * three.js is imported dynamically so it never weighs down the first paint.
  */
 
 type Look = { metalness: number; roughness: number; env: number; key: number; color: [number, number, number] };
@@ -196,7 +202,7 @@ export function Coin() {
 
       const camera = new THREE.PerspectiveCamera(28, 1, 0.1, 60);
       const CAMERA_Z = 6;
-      camera.position.set(0, 0, 18);
+      camera.position.set(0, 0, 9);
 
       // One low, raking key light does the drama; a cold rim separates the edge from the dark.
       const key = new THREE.DirectionalLight(0xfff4e6, LOOKS[getMode()].key);
@@ -206,6 +212,9 @@ export function Coin() {
       rim.position.set(4, -1.5, -3);
       scene.add(rim);
       scene.add(new THREE.HemisphereLight(0xffffff, 0x000000, 0.12));
+      // The glint: a small hot light that runs across the face now and then.
+      const glint = new THREE.PointLight(0xffffff, 0, 9, 2);
+      scene.add(glint);
 
       // --- coin -----------------------------------------------------------------------------
       // Lathe profile (radius, height): recessed field, raised rim, rounded edge.
@@ -248,8 +257,10 @@ export function Coin() {
       back.rotation.x = Math.PI / 2;
       disc.add(front, back);
 
+      const toss = new THREE.Group(); // entry drop, taps and the settling wobble
+      toss.add(disc);
       const flip = new THREE.Group(); // voice flips
-      flip.add(disc);
+      flip.add(toss);
       const holder = new THREE.Group(); // the shot: position, tilt, size
       holder.add(flip);
       scene.add(holder);
@@ -267,13 +278,44 @@ export function Coin() {
       ro.observe(el);
       resize();
 
-      // --- pointer parallax -----------------------------------------------------------------
+      // --- pointer: parallax, drag to turn, tap to toss, wheel to spin ---------------------
+      const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       const pointer = { x: 0, y: 0 };
+      let spin = 0; // the coin's turn in its own plane, from dragging and the wheel
+      let spinVelocity = 0;
+      let drag: { x: number; at: number; moved: number } | null = null;
+      let tossStart = -1;
+      let settleStart = -1; // wobble after a landing
+
       const onMove = (e: PointerEvent) => {
         pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
         pointer.y = (e.clientY / window.innerHeight) * 2 - 1;
+        if (drag) {
+          const dx = e.clientX - drag.x;
+          drag.moved += Math.abs(dx);
+          spinVelocity = dx * 0.006;
+          spin += spinVelocity;
+          drag.x = e.clientX;
+        }
+      };
+      const onDown = (e: PointerEvent) => {
+        drag = { x: e.clientX, at: performance.now(), moved: 0 };
+        el.setPointerCapture(e.pointerId);
+        el.dataset.dragging = "true";
+      };
+      const onUp = () => {
+        if (drag && drag.moved < 6 && performance.now() - drag.at < 350 && tossStart < 0 && !reduced) tossStart = performance.now();
+        drag = null;
+        delete el.dataset.dragging;
+      };
+      const onWheel = (e: WheelEvent) => {
+        spinVelocity += Math.max(-0.08, Math.min(0.08, e.deltaY * 0.0006));
       };
       window.addEventListener("pointermove", onMove);
+      el.addEventListener("pointerdown", onDown);
+      el.addEventListener("pointerup", onUp);
+      el.addEventListener("pointercancel", onUp);
+      el.addEventListener("wheel", onWheel, { passive: true });
 
       // --- voice changes: flip + material crossfade -----------------------------------------
       let flipFrom = 0;
@@ -287,18 +329,16 @@ export function Coin() {
         flipStart = performance.now();
       });
 
-      // --- entrance: the camera dollies in out of the dark ----------------------------------
-      let enterStart = -1;
-      const offEntered = onEntered(() => (enterStart = performance.now() + 200));
-
       // --- loop -----------------------------------------------------------------------------
-      const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       const easeInOut = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
       const easeOut = (x: number) => 1 - Math.pow(1 - x, 4);
       const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
       // Start on the first shot so there is no swoop from the origin.
       const cur: Shot = { pos: [...SHOTS[0].pos], rot: [...SHOTS[0].rot], scale: SHOTS[0].scale };
+      const enterStart = performance.now();
+      const ENTER = 2200;
+      const TOSS = 1300;
 
       let frame = 0;
       const clock = new THREE.Clock();
@@ -308,25 +348,50 @@ export function Coin() {
         const t = clock.getElapsedTime();
         const now = performance.now();
 
-        // Entrance.
-        let enter = 0;
-        if (enterStart > 0 && now >= enterStart) enter = reduced ? 1 : easeOut(Math.min(1, (now - enterStart) / 2600));
-        renderer.toneMappingExposure = lerp(0, 1.05, enter);
+        // Entry: fade up from the dark while the coin drops in tumbling.
+        const k = reduced ? 1 : Math.min(1, (now - enterStart) / ENTER);
+        const fall = 1 - easeOut(k);
+        renderer.toneMappingExposure = lerp(0, 1.05, Math.min(1, k * 2.2));
+        if (k === 1 && settleStart < 0 && !reduced) settleStart = now;
+
+        // Tap: toss up, two flips, land.
+        let lift = 0;
+        let turn = fall * Math.PI * 5;
+        if (tossStart > 0) {
+          const q = Math.min(1, (now - tossStart) / TOSS);
+          lift = Math.sin(Math.PI * q) * 0.55;
+          turn = easeInOut(q) * Math.PI * 4;
+          if (q === 1) {
+            tossStart = -1;
+            settleStart = now;
+            turn = 0;
+          }
+        }
+        // The wobble of a coin settling flat: fast, shrinking, and slowing in its precession.
+        let wobX = 0;
+        let wobZ = 0;
+        if (settleStart > 0) {
+          const w = (now - settleStart) / 1000;
+          const amp = 0.16 * Math.exp(-w * 2.6);
+          wobX = amp * Math.sin(w * 15);
+          wobZ = amp * Math.cos(w * 15);
+          if (amp < 0.002) settleStart = -1;
+        }
+        toss.rotation.set(turn + wobX, 0, wobZ);
 
         // Flip on voice change.
         if (flipStart > 0) {
-          const k = Math.min(1, (now - flipStart) / 1200);
-          flip.rotation.x = lerp(flipFrom, flipTo, easeInOut(k));
-          if (k === 1) flipStart = -1;
+          const f = Math.min(1, (now - flipStart) / 1200);
+          flip.rotation.x = lerp(flipFrom, flipTo, easeInOut(f));
+          if (f === 1) flipStart = -1;
         }
 
-        // Material eases toward the current voice.
+        // Material and light ease toward the current voice; the light breathes with the music.
         const m = 0.05;
         look.metalness = lerp(look.metalness, target.metalness, m);
         look.roughness = lerp(look.roughness, target.roughness, m);
         look.env = lerp(look.env, target.env, m);
         look.key = lerp(look.key, target.key, m);
-        key.intensity = look.key;
         look.color = look.color.map((c, i) => lerp(c, target.color[i], m)) as Look["color"];
         for (const mat of [material, faceMaterial]) {
           mat.metalness = look.metalness;
@@ -334,6 +399,19 @@ export function Coin() {
           mat.envMapIntensity = look.env;
           mat.color.setRGB(...look.color);
         }
+        key.intensity = look.key * (1 + stage.level * 0.8);
+
+        // The key light circles slowly round the left, so shadows creep across the relief.
+        const drift = reduced ? 0 : t;
+        const a = Math.PI + Math.sin(drift * 0.16) * 0.75;
+        key.position.set(Math.cos(a) * 6.4, 2.2 + Math.sin(drift * 0.11) * 1.4, 0.9 + Math.sin(a) * 1.5);
+
+        // A glint runs across the face every nine seconds.
+        const g = ((drift + 3) % 9) / 2.4;
+        if (g < 1 && !reduced) {
+          glint.position.set(lerp(-3.5, 3.5, g), cur.pos[1] + 0.9 - g * 0.8, 1.6);
+          glint.intensity = Math.sin(Math.PI * g) * (target === LOOKS.hushed ? 26 : 14);
+        } else glint.intensity = 0;
 
         // Drift toward the chosen shot. Narrow screens pull the coin in and shrink it a little.
         const want = stage.folio ? FOLIO_SHOT : SHOTS[stage.shot % SHOTS.length];
@@ -345,15 +423,20 @@ export function Coin() {
         }
         cur.scale = lerp(cur.scale, want.scale * (0.5 + 0.5 * narrow), d);
 
-        const drift = reduced ? 0 : t;
-        holder.position.set(cur.pos[0], cur.pos[1] + Math.sin(drift * 0.4) * 0.03, cur.pos[2]);
+        // Dragging and the wheel turn the coin; it coasts, then picks up its slow idle turn again.
+        if (!drag) {
+          spinVelocity *= 0.95;
+          spin += spinVelocity;
+        }
+
+        holder.position.set(cur.pos[0], cur.pos[1] + Math.sin(drift * 0.4) * 0.03 + fall * 3.2 + lift, cur.pos[2]);
         holder.rotation.set(cur.rot[0] + pointer.y * 0.05, cur.rot[1] + pointer.x * 0.07, cur.rot[2]);
-        holder.scale.setScalar(cur.scale);
-        disc.rotation.y = drift * 0.035;
+        holder.scale.setScalar(cur.scale * (1 + stage.level * 0.012));
+        disc.rotation.y = drift * 0.035 + spin;
         camera.position.set(
           lerp(camera.position.x, pointer.x * 0.12, 0.04),
           lerp(camera.position.y, -pointer.y * 0.08, 0.04),
-          lerp(18, CAMERA_Z, enter),
+          lerp(9, CAMERA_Z, easeOut(k)),
         );
         camera.lookAt(0, 0, 0);
 
@@ -364,9 +447,12 @@ export function Coin() {
       cleanup = () => {
         cancelAnimationFrame(frame);
         unsubscribe();
-        offEntered();
         ro.disconnect();
         window.removeEventListener("pointermove", onMove);
+        el.removeEventListener("pointerdown", onDown);
+        el.removeEventListener("pointerup", onUp);
+        el.removeEventListener("pointercancel", onUp);
+        el.removeEventListener("wheel", onWheel);
         body.dispose();
         faceGeo.dispose();
         material.dispose();
@@ -386,5 +472,5 @@ export function Coin() {
     };
   }, []);
 
-  return <div ref={host} className="console__scene" aria-hidden />;
+  return <div ref={host} className="console__scene" aria-hidden title="Drag to turn the coin, tap to toss it" />;
 }

@@ -212,12 +212,13 @@ const FEATURES: Feature[] = [
 const PITCH = (
   <>
     <span className="label soft">N°001 · Self-custody wallet · Solana</span>
-    <h1 className="deck__line">
-      Pay <em>sotto voce.</em>
+    {/* Each word rises in; "sotto voce" then keeps lowering its voice (see .deck__line in CSS). */}
+    <h1 className="deck__line" aria-label="Pay sotto voce.">
+      <span aria-hidden>Pay</span> <em aria-hidden>sotto</em> <em aria-hidden>voce.</em>
     </h1>
     <p className="label deck__sub">
       One wallet, two voices. Pay <span className="dyn">ƒ</span> aloud when it should be public,{" "}
-      <span className="dyn">pp</span> hushed when it is nobody else&rsquo;s business.
+      <span className="dyn">pp</span> hushed when it is <span className="whisper">nobody else&rsquo;s business.</span>
     </p>
     <div className="c-actions">
       <a className="btn btn--solid" href={LINKS.pumpfun} target="_blank" rel="noreferrer">
