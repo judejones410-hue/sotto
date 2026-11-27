@@ -216,6 +216,10 @@ const PITCH = (
     <h1 className="deck__line" aria-label="Pay sotto voce.">
       <span aria-hidden>Pay</span> <em aria-hidden>sotto</em> <em aria-hidden>voce.</em>
     </h1>
+    {/* A dictionary-style gloss, so "voce" reads as Italian, not a typo. */}
+    <p className="gloss label">
+      <dfn>sotto voce</dfn> <span className="faint">(Italian) · SOT-toh VOH-chay</span> &mdash; in a low voice; under the breath.
+    </p>
     <p className="label deck__sub">
       One wallet, two voices. Pay <span className="dyn">ƒ</span> aloud when it should be public,{" "}
       <span className="dyn">pp</span> hushed when it is <span className="whisper">nobody else&rsquo;s business.</span>

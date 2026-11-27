@@ -1140,6 +1140,25 @@ html.is-console body { overflow: hidden; height: 100%; }
 }
 .deck__sub { margin: 0; max-width: 46ch; }
 
+/* The gloss under the headline: a dictionary entry for the phrase, set off by a hairline. */
+.gloss {
+  margin: 0;
+  max-width: 52ch;
+  padding-left: 10px;
+  border-left: 1px solid var(--line-strong);
+  color: var(--ink-soft);
+  text-transform: none;
+  letter-spacing: 0.02em;
+  animation: hud-in 1s var(--ease-out) 0.45s both;
+}
+.gloss dfn {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 1.45em;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+
 .deck__rule {
   grid-area: rule;
   position: relative;
@@ -1700,6 +1719,7 @@ html.is-console body { overflow: hidden; height: 100%; }
   .deck__pitch .c-actions { display: none; }
   .deck__line { font-size: 13vw; }
   .deck__sub { font-size: 10px; }
+  .gloss { font-size: 9.5px; }
   .card { grid-template-columns: 76px minmax(0, 1fr); column-gap: 12px; }
   .card__art { width: 76px; }
   .card__title { font-size: 17px; }
