@@ -8,8 +8,7 @@ Sotto's site is a single **Next.js 16** (App Router, TypeScript) app with no dat
  Header voice switch → <html data-mode>
  Coin (three.js, lazy)
  Readout ────────── GET /api/pulse ─────▶  5s shared cache → rpc.ts ───────▶ Solana RPC
- Player ─────────── Web Audio (local) ──✕  (synthesised, no files)
- ListenCompact ──── GET /api/exposure ──▶  rate limit → rpc.ts ─────────────▶ Solana RPC
+  ListenCompact ──── GET /api/exposure ──▶  rate limit → rpc.ts ─────────────▶ Solana RPC
  TokenStats ─────── GET /api/token ─────▶  30s cache ───────────────────────▶ DexScreener
  ViewKeyComposer ── WebCrypto (local) ──✕  (never reaches the server)
  ViewKeyReader ──── reads location.hash ─✕
@@ -21,9 +20,9 @@ Sotto's site is a single **Next.js 16** (App Router, TypeScript) app with no dat
 |---|---|---|
 | Voice state | `src/lib/mode.ts` | `aloud` / `hushed` lives on `<html data-mode>`, so CSS themes the whole site without a React re-render. It is saved in `localStorage`, and changes go out as a `sotto:mode` event. |
 | Boot script | `BOOT_SCRIPT` in `mode.ts` | Runs inline in `<head>` before first paint and sets the saved voice, so the theme never flashes. There is no loading screen: the home page's own entrance (the coin dropping in, the HUD cascading up) does that job. |
-| Console | `src/components/console.tsx` | The home page: one fixed screen. Renders the readout, the feature-card carousel, the player and the folio (side panel). The folio follows `location.hash` (`/#listen` opens it on Listen; Escape closes it and clears the hash). The current card and whether the folio is open are shared with the coin through `src/lib/stage.ts`. |
+| Console | `src/components/console.tsx` | The home page: one fixed screen. Renders the readout, the feature-card carousel and the folio (side panel). The folio follows `location.hash` (`/#listen` opens it on Listen; Escape closes it and clears the hash). The current card and whether the folio is open are shared with the coin through `src/lib/stage.ts`. |
 | Coin | `src/components/coin.tsx` | three.js is imported dynamically. A lathe-turned body with reeding on the edge and the engraving (drawn on a canvas) bump-mapped on both faces. Each frame it eases toward the shot named by `stage.shot`, or aside when `stage.folio` is set. Changing voice flips the coin and crossfades material and light. It drops in on load and settles with a wobble; drag (or the wheel) turns it, a tap tosses it, the key light circles and a glint crosses the face every few seconds. |
-| Player | `src/components/player.tsx` | The score as six drones, one per roadmap movement, synthesised with Web Audio. Nothing plays until pressed. Hushed closes the low-pass filter to a murmur; Aloud opens it. An analyser feeds the level meter, the coin's light (`stage.level`) and the staff playhead (`--play` on `<html>`). |
+| Coin physics | `src/lib/coin-physics.ts` | A small rigid-body model of the coin (orientation, angular velocity, height under gravity). Drag turns it under the pointer; letting go keeps the spin; a restoring torque pulls the nearer face up with a precessing, underdamped wobble; tosses bounce on landing. Takes the three.js module as an argument so it never imports it statically. |
 | Sections | `src/components/chambers.tsx` | The interactive folio sections: the voices split, the movements dial, the score ring, the compact exposure check and the questions. |
 | Tools | `chambers.tsx` (exposure), `view-key-*.tsx` | Client components. The only network call they make goes to this site's own `/api`. |
 

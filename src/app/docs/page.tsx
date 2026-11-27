@@ -159,7 +159,7 @@ export default function DocsPage() {
             <h3>On screen, too</h3>
             <p>
               Switching to <em>pp</em> in the header also hushes the site. Sample amounts and names are blacked out, the
-              coin darkens to graphite, and the score player closes its filter to a murmur. Hover a blacked-out line to peek, as the owner of a wallet could.
+              coin is tossed over and darkens to graphite. Hover a blacked-out line to peek, as the owner of a wallet could.
             </p>
           </section>
 
@@ -378,7 +378,7 @@ src/
     keys/               seal (/keys) and open (/keys/open) view keys
     api/                exposure, token, pulse, health  (the backend)
     globals.css         the whole theme: both voices, type, controls
-  components/           coin scene, console + folio, player, header …
+  components/           coin scene, console + folio, header …
   lib/                  brand, voices, view-key crypto, Solana helpers
   server/               RPC client and rate limiter (server only)
 docs/                   ARCHITECTURE.md, DESIGN.md`}</Code>
@@ -400,6 +400,12 @@ docs/                   ARCHITECTURE.md, DESIGN.md`}</Code>
             <ul>
               <li><strong>Planned perks:</strong> early wallet beta access, and a say in what ships next.</li>
               <li><strong>Where:</strong> pump.fun, then PumpSwap once the curve completes. Chart on DexScreener.</li>
+              <li>
+                <strong>Logo:</strong> a struck coin with <span className="dyn">pp</span> on its face, the score&rsquo;s marking
+                for very quiet. Token image in <a href="/brand/token-aloud.png">silver</a> or{" "}
+                <a href="/brand/token-hushed.png">graphite</a> (1000&times;1000); the bare mark in{" "}
+                <a href="/brand/mark-aloud.png">silver</a> or <a href="/brand/mark-hushed.png">graphite</a> (1024, transparent).
+              </li>
             </ul>
             <Note mark="Legal">
               {TICKER} is a memecoin. It carries no promise of value, profit or utility. It is not equity, a security or a

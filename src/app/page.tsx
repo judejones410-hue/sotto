@@ -8,7 +8,7 @@ import { CopyButton } from "@/components/copy-button";
 
 /*
  * Home page: one screen, a console over the coin (see components/console.tsx).
- *   Deck      the pitch, a carousel of feature cards, the score player
+ *   Deck      the pitch, a carousel of feature cards, the legals and clock
  *   Folio     every section below, one at a time, in a side panel
  */
 

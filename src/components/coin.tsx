@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { getMode, subscribeMode } from "@/lib/mode";
 import { stage } from "@/lib/stage";
+import { createCoinBody } from "@/lib/coin-physics";
 
 /**
  * The coin scene: the full-bleed backdrop of the home dashboard.
@@ -18,13 +19,14 @@ import { stage } from "@/lib/stage";
  * The face is engraved from a canvas: a ring of cells holding the dynamics marks (ppp … fff),
  * the motto round the edge, a five-line staff, and the wordmark. The coin is the logo.
  *
- * Motion, all of it tied to the coin being a coin:
- *   entry     it drops in tumbling, lands, and wobbles flat like a coin settling on a table
+ * Motion comes from a small rigid-body simulation (src/lib/coin-physics.ts), not tweens:
+ *   entry     it drops in tumbling, bounces, and rattles flat like a coin settling on a table
+ *   grab      drag turns it freely in any direction, under your pointer; let go and it keeps
+ *             the spin you gave it, so you can flip it over and over
+ *   flick     a fast upward flick throws it; a tap tosses it end over end
+ *   wheel     spins it in its own plane
+ *   voice     switching tosses it while metal and light crossfade
  *   light     the key light slowly circles, and every few seconds a glint runs across the relief
- *   drag      turns the coin like a dial, with inertia (the mouse wheel does too)
- *   tap       tosses it: up, two flips, land, wobble
- *   voice     switching flips it over while metal and light crossfade
- *   music     while the score player plays, the light breathes with its level (stage.level)
  *
  * three.js is imported dynamically so it never weighs down the first paint.
  */
@@ -246,8 +248,8 @@ export function Coin() {
       faceMaterial.bumpMap = emblem;
       faceMaterial.bumpScale = 4;
 
-      const disc = new THREE.Group(); // spins slowly in its own plane, so the relief drifts
-      disc.add(new THREE.Mesh(body, material));
+      const coin = new THREE.Group(); // the rigid body: its orientation comes from the physics
+      coin.add(new THREE.Mesh(body, material));
       const faceGeo = new THREE.CircleGeometry(0.86, 160);
       const front = new THREE.Mesh(faceGeo, faceMaterial);
       front.position.y = 0.0585;
@@ -255,14 +257,10 @@ export function Coin() {
       const back = new THREE.Mesh(faceGeo, faceMaterial);
       back.position.y = -0.0585;
       back.rotation.x = Math.PI / 2;
-      disc.add(front, back);
+      coin.add(front, back);
 
-      const toss = new THREE.Group(); // entry drop, taps and the settling wobble
-      toss.add(disc);
-      const flip = new THREE.Group(); // voice flips
-      flip.add(toss);
       const holder = new THREE.Group(); // the shot: position, tilt, size
-      holder.add(flip);
+      holder.add(coin);
       scene.add(holder);
 
       // --- sizing ---------------------------------------------------------------------------
@@ -278,38 +276,65 @@ export function Coin() {
       ro.observe(el);
       resize();
 
-      // --- pointer: parallax, drag to turn, tap to toss, wheel to spin ---------------------
+      // --- the body, and your hand on it ----------------------------------------------------
       const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const physics = createCoinBody(THREE);
       const pointer = { x: 0, y: 0 };
-      let spin = 0; // the coin's turn in its own plane, from dragging and the wheel
-      let spinVelocity = 0;
-      let drag: { x: number; at: number; moved: number } | null = null;
-      let tossStart = -1;
-      let settleStart = -1; // wobble after a landing
+      // Converts a direction on screen into the holder's frame, where the physics lives.
+      const toHolder = new THREE.Quaternion();
+      const local = (x: number, y: number, z: number) => {
+        holder.getWorldQuaternion(toHolder).invert();
+        return new THREE.Vector3(x, y, z).normalize().applyQuaternion(toHolder);
+      };
+      // A flick upward throws the coin; a tap tosses it end over end.
+      const throwIt = (speed: number, spin: number) => {
+        physics.toss(speed, local(1, 0, (Math.random() - 0.5) * 0.4), spin);
+      };
 
+      let drag: { x: number; y: number; at: number; last: number; moved: number; vy: number } | null = null;
       const onMove = (e: PointerEvent) => {
         pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
         pointer.y = (e.clientY / window.innerHeight) * 2 - 1;
-        if (drag) {
-          const dx = e.clientX - drag.x;
-          drag.moved += Math.abs(dx);
-          spinVelocity = dx * 0.006;
-          spin += spinVelocity;
-          drag.x = e.clientX;
+        if (!drag) return;
+        const now = performance.now();
+        const dx = e.clientX - drag.x;
+        const dy = e.clientY - drag.y;
+        const dist = Math.hypot(dx, dy);
+        const dt = Math.max(1, now - drag.last) / 1000;
+        if (dist > 0) {
+          // Grab-and-turn, like rolling a ball under your hand: the coin turns about the axis
+          // at right angles to the drag, by an amount that keeps the face under the pointer.
+          physics.turn(local(dy, dx, 0), dist * (3.4 / Math.max(320, el.clientHeight * 0.55)), dt);
         }
+        drag.vy = drag.vy * 0.5 + (dy / dt) * 0.5;
+        drag.moved += dist;
+        drag.x = e.clientX;
+        drag.y = e.clientY;
+        drag.last = now;
       };
       const onDown = (e: PointerEvent) => {
-        drag = { x: e.clientX, at: performance.now(), moved: 0 };
+        const now = performance.now();
+        drag = { x: e.clientX, y: e.clientY, at: now, last: now, moved: 0, vy: 0 };
+        physics.grab();
         el.setPointerCapture(e.pointerId);
         el.dataset.dragging = "true";
       };
       const onUp = () => {
-        if (drag && drag.moved < 6 && performance.now() - drag.at < 350 && tossStart < 0 && !reduced) tossStart = performance.now();
+        if (!drag) return;
+        const now = performance.now();
+        const tap = drag.moved < 6 && now - drag.at < 300;
+        const still = now - drag.last > 70; // you stopped before letting go
+        physics.release(still);
+        if (!reduced) {
+          if (tap) throwIt(3, 15.7 * (Math.random() < 0.5 ? 1 : -1) * (0.9 + Math.random() * 0.25));
+          else if (!still && drag.vy < -900) physics.toss(Math.min(4.2, 2.2 + (-drag.vy - 900) / 900));
+        }
         drag = null;
         delete el.dataset.dragging;
       };
       const onWheel = (e: WheelEvent) => {
-        spinVelocity += Math.max(-0.08, Math.min(0.08, e.deltaY * 0.0006));
+        const normal = new THREE.Vector3(0, 1, 0).applyQuaternion(physics.q);
+        physics.w.addScaledVector(normal, Math.max(-1.2, Math.min(1.2, e.deltaY * 0.01)));
       };
       window.addEventListener("pointermove", onMove);
       el.addEventListener("pointerdown", onDown);
@@ -317,76 +342,46 @@ export function Coin() {
       el.addEventListener("pointercancel", onUp);
       el.addEventListener("wheel", onWheel, { passive: true });
 
-      // --- voice changes: flip + material crossfade -----------------------------------------
-      let flipFrom = 0;
-      let flipTo = 0;
-      let flipStart = -1;
+      // --- voice changes: the coin is tossed while metal and light crossfade ----------------
       let target = LOOKS[start];
       const unsubscribe = subscribeMode(() => {
         target = LOOKS[getMode()];
-        flipFrom = flip.rotation.x;
-        flipTo += Math.PI;
-        flipStart = performance.now();
+        if (!reduced && !physics.held) throwIt(3.2, 2 * Math.PI * 1.25);
       });
 
       // --- loop -----------------------------------------------------------------------------
-      const easeInOut = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
       const easeOut = (x: number) => 1 - Math.pow(1 - x, 4);
       const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
-      // Start on the first shot so there is no swoop from the origin.
+      // Start on the first shot so there is no swoop from the origin, with the coin dropping in.
       const cur: Shot = { pos: [...SHOTS[0].pos], rot: [...SHOTS[0].rot], scale: SHOTS[0].scale };
+      holder.rotation.set(...cur.rot);
+      if (!reduced) physics.drop(3.2, local(6, 0, 2).multiplyScalar(Math.hypot(6, 2)));
       const enterStart = performance.now();
       const ENTER = 2200;
-      const TOSS = 1300;
 
       let frame = 0;
       const clock = new THREE.Clock();
       const tick = () => {
         frame = requestAnimationFrame(tick);
-        if (document.hidden) return;
-        const t = clock.getElapsedTime();
+        if (document.hidden) {
+          clock.getDelta(); // don't let a hidden tab's gap become one huge physics step
+          return;
+        }
+        const dt = Math.min(1 / 15, clock.getDelta());
+        const t = clock.elapsedTime;
         const now = performance.now();
 
-        // Entry: fade up from the dark while the coin drops in tumbling.
+        // Entry: fade up from the dark and ease the camera in while the coin falls.
         const k = reduced ? 1 : Math.min(1, (now - enterStart) / ENTER);
-        const fall = 1 - easeOut(k);
         renderer.toneMappingExposure = lerp(0, 1.05, Math.min(1, k * 2.2));
-        if (k === 1 && settleStart < 0 && !reduced) settleStart = now;
 
-        // Tap: toss up, two flips, land.
-        let lift = 0;
-        let turn = fall * Math.PI * 5;
-        if (tossStart > 0) {
-          const q = Math.min(1, (now - tossStart) / TOSS);
-          lift = Math.sin(Math.PI * q) * 0.55;
-          turn = easeInOut(q) * Math.PI * 4;
-          if (q === 1) {
-            tossStart = -1;
-            settleStart = now;
-            turn = 0;
-          }
-        }
-        // The wobble of a coin settling flat: fast, shrinking, and slowing in its precession.
-        let wobX = 0;
-        let wobZ = 0;
-        if (settleStart > 0) {
-          const w = (now - settleStart) / 1000;
-          const amp = 0.16 * Math.exp(-w * 2.6);
-          wobX = amp * Math.sin(w * 15);
-          wobZ = amp * Math.cos(w * 15);
-          if (amp < 0.002) settleStart = -1;
-        }
-        toss.rotation.set(turn + wobX, 0, wobZ);
+        // Fixed small substeps: fast spins stay smooth and a slow device runs at true speed.
+        const steps = Math.ceil(dt * 240);
+        for (let i = 0; i < steps; i++) physics.step(dt / steps);
+        coin.quaternion.copy(physics.q);
 
-        // Flip on voice change.
-        if (flipStart > 0) {
-          const f = Math.min(1, (now - flipStart) / 1200);
-          flip.rotation.x = lerp(flipFrom, flipTo, easeInOut(f));
-          if (f === 1) flipStart = -1;
-        }
-
-        // Material and light ease toward the current voice; the light breathes with the music.
+        // Material and light ease toward the current voice.
         const m = 0.05;
         look.metalness = lerp(look.metalness, target.metalness, m);
         look.roughness = lerp(look.roughness, target.roughness, m);
@@ -399,7 +394,7 @@ export function Coin() {
           mat.envMapIntensity = look.env;
           mat.color.setRGB(...look.color);
         }
-        key.intensity = look.key * (1 + stage.level * 0.8);
+        key.intensity = look.key;
 
         // The key light circles slowly round the left, so shadows creep across the relief.
         const drift = reduced ? 0 : t;
@@ -423,16 +418,9 @@ export function Coin() {
         }
         cur.scale = lerp(cur.scale, want.scale * (0.5 + 0.5 * narrow), d);
 
-        // Dragging and the wheel turn the coin; it coasts, then picks up its slow idle turn again.
-        if (!drag) {
-          spinVelocity *= 0.95;
-          spin += spinVelocity;
-        }
-
-        holder.position.set(cur.pos[0], cur.pos[1] + Math.sin(drift * 0.4) * 0.03 + fall * 3.2 + lift, cur.pos[2]);
+        holder.position.set(cur.pos[0], cur.pos[1] + Math.sin(drift * 0.4) * 0.03 + physics.y, cur.pos[2]);
         holder.rotation.set(cur.rot[0] + pointer.y * 0.05, cur.rot[1] + pointer.x * 0.07, cur.rot[2]);
-        holder.scale.setScalar(cur.scale * (1 + stage.level * 0.012));
-        disc.rotation.y = drift * 0.035 + spin;
+        holder.scale.setScalar(cur.scale);
         camera.position.set(
           lerp(camera.position.x, pointer.x * 0.12, 0.04),
           lerp(camera.position.y, -pointer.y * 0.08, 0.04),
@@ -472,5 +460,5 @@ export function Coin() {
     };
   }, []);
 
-  return <div ref={host} className="console__scene" aria-hidden title="Drag to turn the coin, tap to toss it" />;
+  return <div ref={host} className="console__scene" aria-hidden title="Grab the coin to spin it; flick or tap to toss it" />;
 }

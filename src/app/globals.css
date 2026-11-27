@@ -318,7 +318,7 @@ canvas {
 
 .brand {
   display: inline-flex;
-  align-items: baseline;
+  align-items: center;
   gap: 10px;
   justify-self: start;
 }
@@ -331,6 +331,11 @@ canvas {
   line-height: 1;
   letter-spacing: -0.03em;
 }
+
+.mark { display: block; flex: none; }
+.mark text { font-family: var(--serif); }
+.brand .mark { transition: transform 0.6s var(--ease-out); }
+.header__brand:hover .mark { transform: rotate(-24deg); }
 
 .brand__mark {
   font-family: var(--serif);
@@ -404,7 +409,6 @@ canvas {
 .seg > :last-child { border-right: 0; }
 .seg > :hover,
 .seg > [aria-current="page"] { box-shadow: inset 0 -2px 0 var(--ink); }
-.seg__home .dyn { font-size: 17px; }
 .seg__menu { display: none !important; }
 
 /* Full-screen numbered menu (phones). */
@@ -1074,7 +1078,7 @@ html.is-console body { overflow: hidden; height: 100%; }
   grid-template-areas:
     "pitch card"
     "rule  rule"
-    "legal player";
+    "legal legal";
   align-items: end;
   column-gap: 32px;
 }
@@ -1131,7 +1135,6 @@ html.is-console body { overflow: hidden; height: 100%; }
 .console__tl { animation-delay: 0.5s; }
 .deck > .card { animation-delay: 0.8s; }
 .deck > .deck__legal { animation-delay: 1s; }
-.deck > .player { animation-delay: 1.1s; }
 @keyframes hud-in {
   from { opacity: 0; transform: translateY(10px); }
 }
@@ -1162,20 +1165,6 @@ html.is-console body { overflow: hidden; height: 100%; }
 @keyframes draw {
   from { transform: scaleX(0); }
 }
-
-/* The playhead: shows while the score plays and runs along the staff with the track. */
-.staff__head {
-  position: absolute;
-  top: -6px;
-  bottom: -6px;
-  left: calc(var(--play, 0) * 100%);
-  width: 1px;
-  background: var(--signal);
-  box-shadow: 0 0 12px var(--signal);
-  opacity: 0;
-  transition: opacity 0.5s;
-}
-:root[data-playing="true"] .staff__head { opacity: 1; }
 
 .deck__legal { grid-area: legal; display: flex; gap: 18px; align-items: center; align-self: center; }
 .deck__legal button { border: 0; background: none; padding: 0; cursor: pointer; text-transform: uppercase; letter-spacing: inherit; }
@@ -1266,53 +1255,8 @@ html.is-console body { overflow: hidden; height: 100%; }
 .art__mark--inv { fill: var(--bg); }
 .art__num { font-family: var(--serif); font-style: italic; font-size: 24px; text-anchor: middle; fill: var(--ink); }
 
-/* Player: the transport, bottom right. */
-.player {
-  grid-area: player;
-  display: grid;
-  grid-template-columns: auto auto minmax(0, 190px) auto;
-  align-items: center;
-  gap: 14px;
-  height: 44px;
-  padding: 0 14px 0 6px;
-  border: 1px solid var(--line-strong);
-  background: color-mix(in srgb, var(--bg) 60%, transparent);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
-  font-size: 10px;
-}
-.player__keys { display: flex; }
-
-/* Level meter: five bars driven by the analyser (--lv), each at its own sensitivity (--f). */
-.player__meter { display: flex; align-items: flex-end; gap: 2px; height: 14px; }
-.player__meter i {
-  width: 2px;
-  height: 100%;
-  background: var(--ink);
-  transform-origin: bottom;
-  transform: scaleY(calc(0.12 + var(--lv, 0) * var(--f) * 1.6));
-  transition: transform 0.08s linear;
-}
-.player__keys button {
-  width: 30px;
-  height: 30px;
-  display: grid;
-  place-items: center;
-  border: 0;
-  background: none;
-  color: var(--ink);
-  cursor: pointer;
-}
-.player__keys svg { width: 12px; height: 12px; fill: currentColor; }
-.player__keys button:hover { color: var(--signal); }
-.player__title { overflow: hidden; white-space: nowrap; mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent); }
-.player__marquee { display: inline-flex; animation: marquee 16s linear infinite; }
-.player[data-playing="false"] .player__marquee { animation-play-state: paused; }
-@keyframes marquee { to { transform: translateX(-50%); } }
-.player__time { font-variant-numeric: tabular-nums; }
-
 /* The coin can be dragged and tapped. */
-.console__scene { cursor: grab; touch-action: pan-y; }
+.console__scene { cursor: grab; touch-action: none; }
 .console__scene[data-dragging="true"] { cursor: grabbing; }
 
 /* Keep the HUD's type crisp over the brightest parts of the coin. */
@@ -1730,7 +1674,6 @@ html.is-console body { overflow: hidden; height: 100%; }
       "pitch"
       "card"
       "rule"
-      "player"
       "legal";
     row-gap: 12px;
   }
@@ -1760,7 +1703,6 @@ html.is-console body { overflow: hidden; height: 100%; }
   .card { grid-template-columns: 76px minmax(0, 1fr); column-gap: 12px; }
   .card__art { width: 76px; }
   .card__title { font-size: 17px; }
-  .player { grid-template-columns: auto auto minmax(0, 1fr) auto; gap: 10px; height: 40px; }
 
   .folio__top, .folio__foot { padding-inline: var(--gutter); }
   .folio__body { padding: 22px var(--gutter) 32px; }

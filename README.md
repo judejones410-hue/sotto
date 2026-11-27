@@ -80,8 +80,10 @@ src/
       health/           GET  liveness probe
     globals.css         the whole theme: both voices, type, controls
     not-found.tsx       404 "tacet"
-  components/           coin (three.js), console + folio, player, tools …
-  lib/                  brand, voices, view-key crypto, Solana helpers
+    icon.png, apple-icon.png, opengraph-image.png   the logo as favicon and share card
+  components/           coin (three.js), console + folio, logo, tools …
+  lib/                  brand, voices, coin physics, view-key crypto, Solana helpers
+public/brand/           logo and token images (silver and graphite)
   server/               RPC client + rate limiter (server only)
 docs/
   ARCHITECTURE.md       how the pieces fit, data flow, security model

@@ -4,6 +4,5 @@
  *
  *   shot   which camera shot of the coin to frame (index into SHOTS in coin.tsx)
  *   folio  the side panel is open, so the coin moves aside
- *   level  0–1 loudness of the score player, so the coin's light can breathe with it
  */
-export const stage = { shot: 0, folio: false, level: 0 };
+export const stage = { shot: 0, folio: false };

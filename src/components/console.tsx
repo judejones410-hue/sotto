@@ -5,7 +5,6 @@ import { stage } from "@/lib/stage";
 import { useMode } from "./use-mode";
 import { DYNAMICS, getMode, subscribeMode } from "@/lib/mode";
 import { Coin } from "./coin";
-import { Player } from "./player";
 import { Clock } from "./clock";
 
 /**
@@ -14,7 +13,7 @@ import { Clock } from "./clock";
  *
  *   readout   top left    live Solana slot and TPS, the token's state, the current voice
  *   deck      bottom      the pitch on the left; a carousel of feature cards on the right
- *                         (each one reframes the coin); a transport playing the score
+ *                         (each one reframes the coin)
  *   folio     right       a panel holding every section, one at a time, with its own tabs.
  *                         Opened by a card's "View more", the header links or a #hash.
  *
@@ -93,7 +92,7 @@ export function Console({ pitch, features, panels }: { pitch: React.ReactNode; f
       <div className="console__hud" inert={open !== null}>
         <div className="console__tl">
           <Readout />
-          <p className="console__hint label faint">Drag the coin to turn it · tap it to toss</p>
+          <p className="console__hint label faint">Grab the coin and spin it · flick or tap to toss</p>
         </div>
 
         <div className="deck">
@@ -121,14 +120,13 @@ export function Console({ pitch, features, panels }: { pitch: React.ReactNode; f
             </div>
           </div>
 
-          {/* The rule across the deck is a five-line staff; the score player's playhead runs along it. */}
+          {/* The rule across the deck is a five-line staff, drawn in on load. */}
           <div className="deck__rule staff" aria-hidden>
             <i />
             <i />
             <i />
             <i />
             <i />
-            <span className="staff__head" />
           </div>
 
           <div className="deck__legal label">
@@ -140,7 +138,6 @@ export function Console({ pitch, features, panels }: { pitch: React.ReactNode; f
             </span>
           </div>
 
-          <Player />
         </div>
       </div>
 

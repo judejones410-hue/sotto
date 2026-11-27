@@ -5,11 +5,12 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { LINKS, TICKER } from "@/lib/brand";
 import { ModeSwitch } from "./mode-switch";
+import { Logo } from "./logo";
 
 /**
  * The header, the same on every page (after the boxed nav on primal-instinct.net):
- *   left    one hairline box of cells: the pp home mark, then the sections
- *   centre  the wordmark
+ *   left    one hairline box of cells: Home, then the sections
+ *   centre  the logo (the struck pp coin and the wordmark)
  *   right   the voice switch and Buy
  * The /#… links open the home console's folio on that section; they are plain <a> tags so the
  * browser fires `hashchange` when you are already on the home page. Phones get the full-screen menu.
@@ -39,8 +40,8 @@ export function SiteHeader() {
     <>
       <header className="header">
         <nav className="seg label" aria-label="Primary">
-          <Link href="/" className="seg__home" aria-label="Sotto, home" aria-current={pathname === "/" ? "page" : undefined}>
-            <span className="dyn">pp</span>
+          <Link href="/" className="seg__home" aria-current={pathname === "/" ? "page" : undefined}>
+            Home
           </Link>
           {NAV.map((item) =>
             item.page ? (
@@ -58,8 +59,8 @@ export function SiteHeader() {
           </button>
         </nav>
 
-        <Link href="/" className="brand header__brand" tabIndex={-1} aria-hidden>
-          <span className="brand__word">Sotto</span>
+        <Link href="/" className="header__brand" tabIndex={-1} aria-hidden>
+          <Logo />
         </Link>
 
         <div className="header__end">
@@ -72,10 +73,7 @@ export function SiteHeader() {
 
       <div className="menu" id="menu" data-open={open} aria-hidden={!open} inert={!open}>
         <div className="menu__top">
-          <span className="brand">
-            <span className="brand__word">Sotto</span>
-            <span className="brand__mark">pp</span>
-          </span>
+          <Logo />
           <button type="button" className="btn" onClick={() => setOpen(false)}>
             Close
           </button>
