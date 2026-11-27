@@ -65,4 +65,6 @@ They are set in `next.config.ts` for every route:
 
 ## Deploying
 
-The site deploys to Vercel with zero configuration. Set the environment variables from `.env.example` in the Vercel project settings. Once `$SOTTO` launches, set `NEXT_PUBLIC_SOTTO_MINT` and redeploy: the token section, the docs and `/api/token` all switch to live.
+Live at **https://sotto-site-chi.vercel.app** (Vercel project `sotto-site`). The GitHub repo is connected to Vercel: every push to `main` deploys to production automatically, and every pull request gets its own preview URL.
+
+The site deploys with zero configuration. Set the environment variables from `.env.example` in the Vercel project settings. Once `$SOTTO` launches, set `NEXT_PUBLIC_SOTTO_MINT` and redeploy: the token section, the docs and `/api/token` all switch to live.
