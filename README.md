@@ -6,7 +6,7 @@
 
 `ƒ Aloud` — public, like any wallet &nbsp;·&nbsp; `pp Hushed` — off the record
 
-[Website](https://sotto-site-chi.vercel.app) · [Docs](https://sotto-site-chi.vercel.app/docs) · [View keys](https://sotto-site-chi.vercel.app/keys) · `$SOTTO` on pump.fun
+[Website](https://paysotto.xyz) · [Docs](https://paysotto.xyz/docs) · [View keys](https://paysotto.xyz/keys) · `$SOTTO` on pump.fun
 
 </div>
 
@@ -94,7 +94,7 @@ docs/
 
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): the frontend, backend, data flow and security model.
 - [`docs/DESIGN.md`](docs/DESIGN.md): the design system. Read it before adding UI.
-- [Website docs](https://sotto-site-chi.vercel.app/docs): the user-facing documentation and API reference.
+- [Website docs](https://paysotto.xyz/docs): the user-facing documentation and API reference.
 
 ## Security
 

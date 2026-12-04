@@ -11,7 +11,7 @@ import { ScrollProgress } from "@/components/scroll-progress";
 const mono = Fragment_Mono({ variable: "--font-mono", subsets: ["latin"], weight: "400" });
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "https://sotto-site-chi.vercel.app"),
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "https://paysotto.xyz"),
   title: { default: `${NAME} — ${TAGLINE}`, template: `%s · ${NAME}` },
   description: DESCRIPTION,
   openGraph: { title: `${NAME} — ${TAGLINE}`, description: DESCRIPTION, type: "website" },
